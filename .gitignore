@@ -1,0 +1,5 @@
+# Private previews that the Taste Skill scripts make
+.taste-skill/
+
+# Personal Impeccable settings
+.impeccable/config.local.json
