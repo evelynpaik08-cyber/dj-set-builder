@@ -65,7 +65,7 @@ export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUnd
             </p>
           </div>
           {/* The tip's one-line summary is left out, because it says the same thing as the steps. */}
-          <ol className={`mt-4 flex max-w-[68ch] flex-col gap-3 text-base leading-[1.4] text-ink-soft md:mt-5 ${tip.steps.length > 3 ? "lg:gap-3.5 lg:text-[17px] md:[@media(height<50rem)]:mt-3 md:[@media(height<50rem)]:gap-2 md:[@media(height<50rem)]:text-base md:[@media(height<50rem)]:leading-snug" : "md:gap-5 md:text-xl"}`}>
+          <ol className={`mt-4 flex max-w-[68ch] flex-col gap-3 text-base leading-[1.4] text-ink-soft md:mt-3.5 ${tip.steps.length > 3 ? "lg:gap-2.5 lg:text-[17px] md:[@media(height<50rem)]:mt-3 md:[@media(height<50rem)]:gap-2 md:[@media(height<50rem)]:text-base md:[@media(height<50rem)]:leading-snug" : "md:gap-5 md:text-xl"}`}>
             {tip.steps.map((step, i) => (
               <li key={step} className="flex items-baseline gap-4">
                 <span className="w-3 shrink-0 font-mono text-ink-dim">{i + 1}</span>
@@ -99,6 +99,7 @@ export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUnd
                   </div>
                 ))}
               </dl>
+              <p>The rows of beats show how the mix works. They are drawn, not taken from the songs&apos; real sound.</p>
             </div>
           </details>
         </div>

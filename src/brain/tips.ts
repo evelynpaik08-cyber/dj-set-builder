@@ -1,6 +1,7 @@
 import type { Song, SongPart } from "@/shared/song";
 import type { Gear } from "./gear";
 import { bpmGap, keyMove, shiftToFit, tempoMatch, type KeyMove, type TempoMatch } from "./match";
+import { mixShape, type MixShape } from "./mixShapes";
 import { MIX_IDS, MIX_TYPES, type Blanks, type EnergyMove, type MixId, type MixType } from "./mixTypes";
 
 // Recommends how to mix each song into the next.
@@ -35,6 +36,8 @@ export type Tip = {
   /** Why this mix suits these two songs. */
   why: string;
   steps: string[];
+  /** What the mix does to both songs, for drawing it. */
+  shape: MixShape;
 };
 
 export type TipOptions = {
@@ -304,6 +307,7 @@ function writeTip(id: MixId, pair: Pair, { gear, shown = [] }: TipOptions): Tip 
     line: write(type.lines(blanks)[timesShown % 3]),
     why: write(reason(pair, type, blanks)),
     steps: steps.map(write),
+    shape: mixShape(id, blanks),
   };
 }
 

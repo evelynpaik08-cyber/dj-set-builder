@@ -60,36 +60,29 @@ body {
   initial-value: #000;
 }
 
-/* Each deck stands on a solid field of its cover's color. The edges are crisp on
-   purpose: soft glows on black are what every other dark app has. */
+/* The two current songs' colors, which blend into the next ones on Load. */
 .stage {
-  --deck: 17.625rem;
-  /* Shorter on short screens, so the songs below stay in view. */
-  --deck-height: clamp(26rem, 100dvh - 19.5rem, 31rem);
-  --left: color-mix(in oklab, var(--now) 42%, #000);
-  --right: color-mix(in oklab, var(--next) 42%, #000);
+  --deck-height: clamp(21rem, 100dvh - 31.25rem, 25rem);
+  /* One row of beats. Shorter on short screens, so the songs below stay in view. */
+  --row: clamp(2.25rem, 100dvh - 47rem, 3.375rem);
   overflow-x: clip;
-  background-image: linear-gradient(
-    to right,
-    var(--left) var(--deck),
-    #000 var(--deck) calc(100% - var(--deck)),
-    var(--right) calc(100% - var(--deck))
-  );
   transition:
     --now 450ms var(--ease-settle),
     --next 450ms var(--ease-settle);
 }
 
-@media (width >= 72rem) {
-  .stage {
-    --deck: 20rem;
-  }
+/* In rows of beats, the bass has its song's color, with the rest paler in front of
+   it. Where the bass is off, the lines are darker. */
+.beat-bass {
+  stroke: var(--deck);
 }
 
-@media (width >= 80rem) {
-  .stage {
-    --deck: 24rem;
-  }
+.beat-rest {
+  stroke: color-mix(in oklab, var(--deck) 62%, #fff);
+}
+
+.beat-thin {
+  stroke: color-mix(in oklab, var(--deck) 68%, #000);
 }
 
 /* A guide too long for a short screen fades out at the bottom, to show there is more. */
@@ -147,28 +140,21 @@ body {
   height: round(nearest, calc(var(--energy) * var(--bar)), var(--step));
 }
 
-@media (width < 56rem) {
-  /* The two fields meet in the middle, and grow when a song title needs two lines. */
+/* Short screens, such as small laptops: the energy bar gives its space to the guide. */
+@media (width >= 56rem) and (height < 55rem) {
   .stage {
-    background: none;
+    --deck-height: clamp(22.5rem, 100dvh - 25rem, 25rem);
   }
 
-  .field-top {
-    background: linear-gradient(to right, var(--left) 50%, var(--right) 50%);
+  .meter {
+    --step: 5px;
+    --bar: 50px;
   }
+}
 
-  .field-now,
-  .field-next {
-    margin-inline: -1rem;
-    padding: 0 1rem 1rem;
-  }
-
-  .field-now {
-    background: var(--left);
-  }
-
-  .field-next {
-    background: var(--right);
+@media (width < 56rem) {
+  .stage {
+    --row: 2.375rem;
   }
 
   .meter {

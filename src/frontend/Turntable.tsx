@@ -19,7 +19,7 @@ type Props = {
  */
 export function Turntable({ song, tag, tint, turn }: Props) {
   return (
-    <section aria-label={`Playing ${tag.toLowerCase()}`} className={`field-${tag.toLowerCase()} flex min-w-0 flex-col`}>
+    <section aria-label={`Playing ${tag.toLowerCase()}`} className={"flex min-w-0 flex-col"}>
       <div
         key={song.id}
         className="animate-arrive"
@@ -33,7 +33,7 @@ export function Turntable({ song, tag, tint, turn }: Props) {
       </div>
       <div className="grid flex-1 place-items-center content-end py-1.5 md:pt-0 md:pb-2">
         {/* The picture has a soft shadow around the record, so it reaches a little past the text. */}
-        <div className="relative -mx-2 aspect-square w-[min(7.5rem,100%+1rem)] bg-[url(/record.webp)] bg-contain md:-mx-3 md:w-[min(100%+1.5rem,var(--deck-height)-9rem)]">
+        <div className="relative -mx-2 aspect-square w-[min(6rem,100%+1rem)] bg-[url(/record.webp)] bg-contain md:-mx-3 md:w-[min(100%+1.5rem,var(--deck-height)-9rem)]">
           <div
             key={song.id}
             className={`absolute inset-0 bg-[url(/record-turn.webp)] bg-contain ${turn ? "animate-cue" : ""}`}

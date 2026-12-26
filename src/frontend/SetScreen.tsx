@@ -4,6 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { otherGear } from "@/brain/gear";
 import { songNames, switchTip, type Tip } from "@/brain/tips";
 import type { Song } from "@/shared/song";
+import { BeatRows } from "./BeatRows";
 import { EnergyMeter } from "./EnergyMeter";
 import { Guide, type Rating } from "./Guide";
 import { BackIcon } from "./icons";
@@ -117,19 +118,21 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
         className="stage shrink-0"
         style={{ "--now": tints[spot], "--next": tints[spot + 1] } as React.CSSProperties}
       >
-      <header className="field-top flex h-13 items-center justify-between gap-5 px-4 text-[13px] text-white/70 md:h-14 md:px-6">
+      <header className="flex h-13 items-center justify-between gap-5 px-4 text-[13px] text-white/70 md:h-14 md:px-6">
         <h1 className="text-ink">
           <Logo />
         </h1>
         <p className="truncate">{name}</p>
       </header>
 
+      <BeatRows shape={tips[spot].shape} songs={[now.id, next.id]} />
+
       <main
         {...swipe}
-        className="grid touch-pan-y grid-cols-2 gap-x-8 px-4 pb-5 md:h-(--deck-height) md:grid-rows-[minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)_14rem] md:gap-x-13 md:px-6 min-[72rem]:grid-cols-[17rem_minmax(0,1fr)_17rem] min-[72rem]:gap-x-14 xl:grid-cols-[21rem_minmax(0,1fr)_21rem] xl:gap-x-15"
+        className="grid touch-pan-y grid-cols-2 gap-x-8 px-4 pb-5 md:pb-2 max-md:pt-3 md:mt-2 md:h-(--deck-height) md:grid-rows-[minmax(0,1fr)] md:grid-cols-[13rem_minmax(0,1fr)_13rem] md:gap-x-13 md:px-6 min-[72rem]:grid-cols-[15rem_minmax(0,1fr)_15rem] min-[72rem]:gap-x-14 xl:grid-cols-[18rem_minmax(0,1fr)_18rem] xl:gap-x-15"
       >
         <Turntable song={now} tag="Now" tint={tints[spot]} turn={turn} />
-        <div className="col-span-2 row-start-2 flex max-md:pt-6 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1">
+        <div className="col-span-2 row-start-2 flex max-md:pt-2 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1">
           <Guide
             tip={tips[spot]}
             spot={spot}
@@ -180,7 +183,7 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
         </div>
       </div>
 
-      <div ref={list} className="relative max-md:mt-8 md:min-h-24 md:flex-1 md:overflow-y-auto">
+      <div ref={list} className="relative max-md:mt-8 md:min-h-20 md:flex-1 md:overflow-y-auto">
         <SongList songs={songs} spot={spot} tints={tints} ratings={ratings} onPick={pick} />
       </div>
     </div>
