@@ -155,10 +155,10 @@ const mixTypes = {
       `Blend first, swap the bass halfway.`,
       `Let ${b} creep in, and save its bass for the switch.`,
     ],
-    steps: ({ a, exit, half, b, noBass, swapBass }) => [
-      `Set a hot cue on the first beat of ${b}'s intro, and get it ready ${noBass}.`,
+    steps: ({ a, b, exit, half, swapBass }) => [
+      `Set a hot cue on the first beat of its intro and turn its low EQ knob all the way left.`,
       `On beat 1, ${exit}, hit the cue. Bring ${b}'s fader up over ${half / 4} bars.`,
-      `On beat 1 after those ${half / 4} bars, ${swapBass}. Fade ${a} out over the next ${half / 4} bars, looping its beat if the song runs out.`,
+      `On the next beat 1, ${swapBass}. Fade ${a} out over ${half / 4} bars, looping its beat if it runs out.`,
     ],
   },
   "filter-handoff": {
