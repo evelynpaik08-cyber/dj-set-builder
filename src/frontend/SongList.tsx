@@ -14,7 +14,7 @@ import { CSS } from "@dnd-kit/utilities";
 import type { Song } from "@/shared/song";
 import { Cover } from "./Cover";
 import type { Rating } from "./Guide";
-import { DragIcon } from "./icons";
+import { DragIcon, LockIcon, ShuffleIcon, UndoIcon } from "./icons";
 
 /** 212000 becomes "3:32". */
 const length = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor((ms % 60_000) / 1000)).padStart(2, "0")}`;
@@ -29,10 +29,16 @@ type Props = {
   onPick: (song: number) => void;
   /** Moves a song from one place in the set to another. */
   onMove: (from: number, to: number) => void;
+  /** The ids of songs that stay put when the rest are reshuffled. */
+  locked: string[];
+  onLock: (id: string) => void;
+  onReshuffle: () => void;
+  /** Missing when the order hasn't changed. */
+  onUndo: (() => void) | undefined;
 };
 
 const row =
-  "grid pr-2.5 grid-cols-[2.5rem_3rem_minmax(0,1fr)_3rem_5.5rem] md:px-4 md:grid-cols-[2rem_2.25rem_2.25rem_minmax(0,5fr)_minmax(0,3fr)_3.5rem_6rem_4.5rem_4.5rem_5rem]";
+  "grid pr-1 grid-cols-[2.5rem_3rem_minmax(0,1fr)_5.25rem_2.75rem] md:px-4 md:grid-cols-[2rem_2.25rem_2.25rem_minmax(0,5fr)_minmax(0,3fr)_3.5rem_6rem_4.5rem_4.5rem_5rem_2.5rem]";
 
 const cell = "flex min-w-0 items-center px-2";
 
@@ -50,10 +56,12 @@ type RowProps = {
   playing: "now" | "next" | undefined;
   tint: string;
   rating: Rating | undefined;
+  locked: boolean;
   onPick: () => void;
+  onLock: () => void;
 };
 
-function SongRow({ song, place, playing, tint: ownTint, rating, onPick }: RowProps) {
+function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, onLock }: RowProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: song.id,
   });
@@ -63,7 +71,7 @@ function SongRow({ song, place, playing, tint: ownTint, rating, onPick }: RowPro
       ref={setNodeRef}
       data-spot={place}
       aria-current={playing === "now" ? "true" : undefined}
-      className={`${row} relative scroll-mt-8 h-13 text-[15px] md:h-9 ${isDragging ? "z-20 bg-key-high" : "hover:bg-key"}`}
+      className={`${row} relative scroll-mt-8 h-13 text-[15px] md:h-8 ${isDragging ? "z-20 bg-key-high" : "hover:bg-key"}`}
       style={{
         backgroundColor: tint && !isDragging ? `color-mix(in oklab, ${tint} 28%, #000)` : undefined,
         transform: CSS.Translate.toString(transform),
@@ -86,7 +94,7 @@ function SongRow({ song, place, playing, tint: ownTint, rating, onPick }: RowPro
         {place + 1}
       </span>
       <span className="grid place-items-center">
-        <span className="size-10 md:size-7">
+        <span className="size-10 md:size-6.5">
           <Cover song={song} />
         </span>
       </span>
@@ -108,16 +116,29 @@ function SongRow({ song, place, playing, tint: ownTint, rating, onPick }: RowPro
       <span className={`${cell} text-ink-soft max-md:hidden`}>
         <span className="truncate">{song.artists.join(", ")}</span>
       </span>
-      <span className={`${cell} pt-0.5 font-mono text-[13px]`}>
-        {song.bpm === null ? "?" : Math.round(song.bpm)}
-        <span className="sr-only"> BPM</span>
+      {/* On phones the key sits under the BPM, which leaves room for the song's name. */}
+      <span className="flex flex-col justify-center font-mono text-[13px] whitespace-nowrap md:contents">
+        <span className={`${cell} md:pt-0.5`}>
+          {song.bpm === null ? "?" : Math.round(song.bpm)}
+          <span className="sr-only"> BPM</span>
+        </span>
+        <span className={`${cell} max-md:text-ink-soft md:pt-0.5`}>{song.key ?? "?"}</span>
       </span>
-      <span className={`${cell} pt-0.5 font-mono text-[13px] whitespace-nowrap`}>{song.key ?? "?"}</span>
       <span className={`${cell} pt-0.5 font-mono text-[13px] text-ink-soft max-md:hidden`}>
         {song.durationMs ? length(song.durationMs) : <span title="Length unknown">–</span>}
       </span>
       <span className={`${cell} pt-0.5 font-mono text-[13px] text-ink-soft max-md:hidden`}>{Math.round(song.energy)}</span>
       <span className={`${cell} text-[13px] max-md:hidden`}>{rating && <Mark rating={rating} />}</span>
+      <button
+        type="button"
+        onClick={onLock}
+        aria-pressed={locked}
+        aria-label={`Lock ${song.title}`}
+        title={locked ? "Unlock" : "Lock in place, so Reshuffle doesn't move it"}
+        className={`relative z-10 grid cursor-pointer place-items-center transition-colors duration-150 hover:text-ink focus-visible:-outline-offset-2 ${locked ? "text-ink" : "text-[#767676]"}`}
+      >
+        <LockIcon shut={locked} />
+      </button>
     </li>
   );
 }
@@ -125,7 +146,7 @@ function SongRow({ song, place, playing, tint: ownTint, rating, onPick }: RowPro
 /** Songs only move up and down. */
 const upAndDown: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 
-export function SongList({ songs, spot, tints, ratings, onPick, onMove }: Props) {
+export function SongList({ songs, spot, tints, ratings, onPick, onMove, locked, onLock, onReshuffle, onUndo }: Props) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -136,19 +157,47 @@ export function SongList({ songs, spot, tints, ratings, onPick, onMove }: Props)
     if (over && over.id !== active.id) onMove(placeOf(active.id), placeOf(over.id));
   };
 
+  const tooFewLoose = songs.length - locked.length < 2;
+
   return (
     <section aria-label="Playlist">
-      <div
-        className={`${row} h-8 bg-black text-xs text-ink-dim md:sticky md:top-0 md:z-30`}
-        aria-hidden="true"
-      >
+      <div className="bg-black md:sticky md:top-0 md:z-30">
+      {/* On wide screens these share a line with the column names, to leave room for songs. */}
+      <div className="flex gap-1.5 px-4 pb-2 text-[13px] md:absolute md:inset-y-0.5 md:left-43 md:p-0">
+        <button
+          type="button"
+          onClick={onReshuffle}
+          disabled={tooFewLoose}
+          title={tooFewLoose ? "Unlock at least two songs to reshuffle" : "Try another order. Locked songs stay in place"}
+          className="key flex items-center gap-2 rounded px-3 max-md:h-11 max-md:text-[15px] md:px-2.5"
+        >
+          <ShuffleIcon />
+          Reshuffle
+        </button>
+        {onUndo && (
+          <button
+            type="button"
+            onClick={onUndo}
+            aria-label="Undo the last change to the order"
+            title="Bring back the order before this"
+            className="key flex items-center gap-2 rounded px-3 max-md:h-11 max-md:text-[15px] md:px-2.5"
+          >
+            <UndoIcon />
+            Undo
+          </button>
+        )}
+      </div>
+      <div className={`${row} h-8 text-xs text-ink-dim md:h-8`} aria-hidden="true">
         <span className={`${cell} col-start-3 md:col-start-4`}>Song</span>
         <span className={`${cell} max-md:hidden`}>Artist</span>
-        <span className={cell}>BPM</span>
-        <span className={cell}>Key</span>
+        <span className={cell}>
+          BPM<span className="md:hidden">, key</span>
+        </span>
+        <span className={`${cell} max-md:hidden`}>Key</span>
         <span className={`${cell} max-md:hidden`}>Length</span>
         <span className={`${cell} max-md:hidden`}>Energy</span>
         <span className={`${cell} max-md:hidden`}>Practice</span>
+      </div>
       </div>
       <DndContext
         // A fixed id keeps the server's page and the browser's the same.
@@ -181,7 +230,9 @@ export function SongList({ songs, spot, tints, ratings, onPick, onMove }: Props)
                 playing={i === spot ? "now" : i === spot + 1 ? "next" : undefined}
                 tint={tints[i]}
                 rating={ratings[i - 1]}
+                locked={locked.includes(song.id)}
                 onPick={() => onPick(i)}
+                onLock={() => onLock(song.id)}
               />
             ))}
           </ol>

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { needsInfo, type Key, type Song } from "@/shared/song";
 import { testPlaylist } from "@/shared/testPlaylist";
 import { keyMatch } from "./match";
-import { setMinutes, suggestOrder, swapOptions } from "./order";
+import { reshuffle, setMinutes, suggestOrder, swapOptions } from "./order";
 import { makeScorer } from "./score";
 import { SHAPES, type Shape } from "./shapes";
 
@@ -154,5 +154,35 @@ describe("swapOptions", () => {
     const set = [song("a"), song("b"), song("c")];
     const songs = [...set, song("clash", { key: "Eb major" }), song("good"), song("far", { bpm: 100 })];
     expect(ids(swapOptions(set, 1, { songs, shape: "waves" }))).toEqual(["good", "clash", "far"]);
+  });
+});
+
+describe("reshuffle", () => {
+  const { songs: set } = suggestOrder({ songs: testPlaylist, shape: "slow-build" });
+  const ids = (songs: Song[]) => songs.map((song) => song.id);
+
+  test("keeps every song, and locked songs in their spots", () => {
+    const lockedIds = [set[0].id, set[4].id, set.at(-1)!.id];
+    const moved = reshuffle(set, { shape: "slow-build", lockedIds, alreadyShown: [ids(set)] });
+    expect(ids(moved).sort()).toEqual(ids(set).sort());
+    for (const spot of [0, 4, set.length - 1]) expect(moved[spot]).toBe(set[spot]);
+    expect(ids(moved)).not.toEqual(ids(set));
+  });
+
+  test("gives a new order every time", () => {
+    const shown = [ids(set)];
+    let current = set;
+    for (let press = 0; press < 4; press++) {
+      current = reshuffle(current, { shape: "slow-build", lockedIds: [], alreadyShown: shown });
+      expect(shown).not.toContainEqual(ids(current));
+      shown.push(ids(current));
+    }
+  });
+
+  test("always changes something when two songs are loose, and nothing when one is", () => {
+    const allBut = (count: number) => ids(set).slice(count);
+    const options = { shape: "slow-build" as const, alreadyShown: [ids(set)] };
+    expect(ids(reshuffle(set, { ...options, lockedIds: allBut(2) }))).toEqual([ids(set)[1], ids(set)[0], ...ids(set).slice(2)]);
+    expect(reshuffle(set, { ...options, lockedIds: allBut(1) })).toBe(set);
   });
 });

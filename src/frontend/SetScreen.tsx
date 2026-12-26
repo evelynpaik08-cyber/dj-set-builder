@@ -3,6 +3,8 @@
 import { arrayMove } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { otherGear } from "@/brain/gear";
+import { reshuffle } from "@/brain/order";
+import type { Shape } from "@/brain/shapes";
 import { pairId, songNames, switchTip, updateTips, type Tip } from "@/brain/tips";
 import type { Song } from "@/shared/song";
 import { BeatRows } from "./BeatRows";
@@ -20,13 +22,15 @@ const gear = otherGear();
 type Props = {
   /** The set's name. */
   name: string;
+  /** How the energy moves through the set. Reshuffling keeps to it. */
+  shape: Shape;
   /** In the suggested order, with at least two songs. */
   songs: Song[];
   /** One for each transition, in order. */
   tips: Tip[];
 };
 
-export function SetScreen({ name, songs: suggested, tips: firstTips }: Props) {
+export function SetScreen({ name, shape, songs: suggested, tips: firstTips }: Props) {
   const [songs, setSongs] = useState(suggested);
   /** The current transition, and the one shown before it, so records know which way to turn. */
   const [{ spot, from }, setPlace] = useState({ spot: 0, from: 0 });
@@ -38,6 +42,12 @@ export function SetScreen({ name, songs: suggested, tips: firstTips }: Props) {
   const [ratings, setRatings] = useState<Partial<Record<string, Rating>>>({});
   /** What each switch replaced, newest last, so it can be undone. */
   const [replaced, setReplaced] = useState<Partial<Record<string, { tip: Tip; rating?: Rating }[]>>>({});
+  /** The ids of songs that stay in their spots when the rest are reshuffled. */
+  const [locked, setLocked] = useState<string[]>([]);
+  /** The orders before each change, newest last, so a change can be undone. */
+  const [earlier, setEarlier] = useState<{ songs: Song[]; byHand: boolean }[]>([]);
+  /** Every order that reshuffling started from or gave, so the next one is new. */
+  const [seen, setSeen] = useState<string[][]>([]);
   const list = useRef<HTMLDivElement>(null);
   const tints = useTints(songs);
 
@@ -78,10 +88,10 @@ export function SetScreen({ name, songs: suggested, tips: firstTips }: Props) {
     setRatings({ ...ratings, [pair]: ratings[pair] === rating ? undefined : rating });
 
   const switchMix = () => {
-    const earlier = replaced[pair] ?? [];
-    const tried = earlier.map((before) => before.tip.mix);
+    const before = replaced[pair] ?? [];
+    const tried = before.map(({ tip }) => tip.mix);
     const other = switchTip(songs[spot], songs[spot + 1], tip.mix, { gear, shown }, tried);
-    setReplaced({ ...replaced, [pair]: [...earlier, { tip, rating: ratings[pair] }] });
+    setReplaced({ ...replaced, [pair]: [...before, { tip, rating: ratings[pair] }] });
     setTips({ ...tips, [pair]: other });
     setShown([...shown, other.mix]);
     // The rating was for the old mix.
@@ -97,17 +107,43 @@ export function SetScreen({ name, songs: suggested, tips: firstTips }: Props) {
     setRatings({ ...ratings, [pair]: before.rating });
   };
 
-  /** Puts a song in another place. The song playing now keeps playing. */
-  const moveSong = (start: number, end: number) => {
-    const moved = arrayMove(songs, start, end);
+  /**
+   * Shows the songs in a new order. After a move by hand, the song playing now keeps
+   * playing. After a reshuffle, the screen stays at the same place in the set.
+   */
+  const reorder = (moved: Song[], byHand: boolean) => {
     const nextTips = updateTips(moved, tips, { gear, shown });
     const added = Object.keys(nextTips).filter((id) => !tips[id]);
     setSongs(moved);
     setTips(nextTips);
     setShown([...shown, ...added.map((id) => nextTips[id].mix)]);
-    const to = Math.min(last, moved.indexOf(songs[spot]));
+    const to = byHand ? Math.min(last, moved.indexOf(songs[spot])) : spot;
     setPlace({ spot: to, from: to });
   };
+
+  const moveSong = (start: number, end: number) => {
+    setEarlier([...earlier, { songs, byHand: true }]);
+    reorder(arrayMove(songs, start, end), true);
+  };
+
+  const reshuffleSongs = () => {
+    const ids = (order: Song[]) => order.map((song) => song.id);
+    const alreadyShown = [...seen, ids(songs)];
+    const moved = reshuffle(songs, { shape, lockedIds: locked, alreadyShown });
+    setSeen([...alreadyShown, ids(moved)]);
+    setEarlier([...earlier, { songs, byHand: false }]);
+    reorder(moved, false);
+  };
+
+  const undoOrder = () => {
+    const before = earlier.at(-1);
+    if (!before) return;
+    setEarlier(earlier.slice(0, -1));
+    reorder(before.songs, before.byHand);
+  };
+
+  const toggleLock = (id: string) =>
+    setLocked(locked.includes(id) ? locked.filter((other) => other !== id) : [...locked, id]);
 
   // The same keys are named in the buttons' tooltips.
   const onKey = useEffectEvent((event: KeyboardEvent) => {
@@ -139,7 +175,7 @@ export function SetScreen({ name, songs: suggested, tips: firstTips }: Props) {
         className="stage shrink-0"
         style={{ "--now": tints[spot], "--next": tints[spot + 1] } as React.CSSProperties}
       >
-      <header className="flex h-13 items-center justify-between gap-5 px-4 text-[13px] text-white/70 md:h-14 md:px-6">
+      <header className="flex h-13 items-center justify-between gap-5 px-4 text-[13px] text-white/70 md:h-11 md:px-6">
         <h1 className="text-ink">
           <Logo />
         </h1>
@@ -173,7 +209,7 @@ export function SetScreen({ name, songs: suggested, tips: firstTips }: Props) {
       </div>
 
       {/* On phones this stays at the bottom of the screen, within reach of a thumb. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 flex shrink-0 items-stretch gap-4 bg-black px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:gap-6 md:px-6 md:pt-4 md:pb-4">
+      <div className="fixed inset-x-0 bottom-0 z-20 flex shrink-0 items-stretch gap-4 bg-black px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:gap-6 md:px-6 md:pt-3 md:pb-2.5">
         <EnergyMeter songs={songs} spot={spot} tints={tints} />
         <div className="flex gap-1.5">
           <button
@@ -212,6 +248,10 @@ export function SetScreen({ name, songs: suggested, tips: firstTips }: Props) {
           ratings={songs.slice(1).map((song, i) => ratings[pairId(songs[i], song)])}
           onPick={pick}
           onMove={moveSong}
+          locked={locked}
+          onLock={toggleLock}
+          onReshuffle={reshuffleSongs}
+          onUndo={earlier.length ? undoOrder : undefined}
         />
       </div>
     </div>

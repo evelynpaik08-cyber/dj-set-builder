@@ -4,7 +4,7 @@ Picks the song order and the mixing tips. It only works with songs it's given, s
 
 | File | What it does |
 | --- | --- |
-| `order.ts` | The front door. `suggestOrder` builds a set, and `swapOptions` finds better songs for one spot |
+| `order.ts` | The front door. `suggestOrder` builds a set, `reshuffle` finds another order for the same songs, and `swapOptions` finds better songs for one spot |
 | `score.ts` | Gives a whole set penalty points. Change the numbers here to change what the order cares about |
 | `match.ts` | Compares two songs: tempo, key, shared artists |
 | `shapes.ts` | The three energy shapes |
@@ -14,7 +14,7 @@ Picks the song order and the mixing tips. It only works with songs it's given, s
 | `gear.ts` | What each board can do, so tips only name controls the DJ has |
 | `plainText.ts` | Turns a set into a list to read, until there are screens |
 
-To reshuffle, call `suggestOrder` again with the sets already shown in `alreadyShown`.
+To reshuffle a set, call `reshuffle` with the ids of its locked songs, and every order already shown in `alreadyShown`. It keeps every song, and locked songs stay in their spots.
 
 Tips stay varied only if the app remembers them. Keep a list of every `mix` a person has been shown, and pass it in as `shown`.
 

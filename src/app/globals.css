@@ -62,9 +62,12 @@ body {
 
 /* The two current songs' colors, which blend into the next ones on Load. */
 .stage {
-  --deck-height: clamp(21rem, 100dvh - 31.25rem, 25rem);
-  /* One row of beats. Shorter on short screens, so the songs below stay in view. */
-  --row: clamp(2.25rem, 100dvh - 47rem, 3.375rem);
+  /* As in DJ software, the song list gets most of the screen. The decks and the beats
+     only grow on screens tall enough to show about 14 songs already. */
+  --deck-min: 17rem;
+  --deck-height: clamp(var(--deck-min), 100dvh - 46rem, 24rem);
+  /* One row of beats. */
+  --row: clamp(2.5rem, 100dvh - 62rem, 3.375rem);
   overflow-x: clip;
   transition:
     --now 450ms var(--ease-settle),
@@ -129,8 +132,8 @@ body {
 /* One song's column in the energy bar. The lights are cut out of a solid block,
    so heights always land on a whole light. */
 .meter {
-  --step: 8px;
-  --bar: 80px;
+  --step: 5px;
+  --bar: 50px;
   height: var(--bar);
   mask-image: repeating-linear-gradient(to top, #000 0 calc(var(--step) - 2px), transparent 0 var(--step));
 }
@@ -140,15 +143,10 @@ body {
   height: round(nearest, calc(var(--energy) * var(--bar)), var(--step));
 }
 
-/* Short screens, such as small laptops: the energy bar gives its space to the guide. */
-@media (width >= 56rem) and (height < 55rem) {
+/* Narrow windows leave the guide a slim column, so its steps take more lines. */
+@media (56rem <= width < 72rem) {
   .stage {
-    --deck-height: clamp(22.5rem, 100dvh - 25rem, 25rem);
-  }
-
-  .meter {
-    --step: 5px;
-    --bar: 50px;
+    --deck-min: 21rem;
   }
 }
 

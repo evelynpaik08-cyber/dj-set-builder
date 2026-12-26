@@ -31,7 +31,7 @@ const POINTS_PER_MINUTE = 2;
  */
 const ALLOWANCE_PER_SONG = 3;
 
-/** For putting two songs together again after a reshuffle. */
+/** For putting two songs together again after a reshuffle, for each time they already were. */
 const POINTS_PER_REPEAT = 1.5;
 
 export type OrderRequest = {
@@ -135,14 +135,15 @@ export function suggestOrder({
 
   const place = new Map(all.map((song, i) => [song.id, i]));
   const pairOf = (a: number, b: number) => a * all.length + b;
-  const shownPairs = new Set(
-    alreadyShown.flatMap((ids) =>
-      ids.slice(1).flatMap((id, i) => {
-        const [a, b] = [place.get(ids[i]), place.get(id)];
-        return a === undefined || b === undefined ? [] : [pairOf(a, b), pairOf(b, a)];
-      }),
-    ),
-  );
+  /** How many times two songs were together, so the most repeated pairs are avoided the most. */
+  const timesShown = new Map<number, number>();
+  for (const ids of alreadyShown) {
+    ids.slice(1).forEach((id, i) => {
+      const [a, b] = [place.get(ids[i]), place.get(id)];
+      if (a === undefined || b === undefined) return;
+      for (const pair of [pairOf(a, b), pairOf(b, a)]) timesShown.set(pair, (timesShown.get(pair) ?? 0) + 1);
+    });
+  }
 
   const score = makeScorer(all, shape);
   const lengths = all.map((song) => minutesOf(song) - OVERLAP_MINUTES);
@@ -150,11 +151,11 @@ export function suggestOrder({
     const set = withLocks(movable);
     const length = set.reduce((sum, song) => sum + lengths[song], OVERLAP_MINUTES);
     const minutesOff = Math.max(0, Math.abs(length - minutes) - FREE_MINUTES);
-    const repeats = set.filter((song, i) => i > 0 && shownPairs.has(pairOf(set[i - 1], song)));
+    const repeats = set.reduce((sum, song, i) => sum + (i > 0 ? (timesShown.get(pairOf(set[i - 1], song)) ?? 0) : 0), 0);
     return (
       score(set) -
       set.length * ALLOWANCE_PER_SONG +
-      repeats.length * POINTS_PER_REPEAT +
+      repeats * POINTS_PER_REPEAT +
       minutesOff * POINTS_PER_MINUTE
     );
   };
@@ -242,6 +243,33 @@ export function suggestOrder({
     minutes: setMinutes(set),
     tooFarAfter: set.flatMap((song, i) => (i + 1 < set.length && isTooFar(song, set[i + 1]) ? [i] : [])),
   };
+}
+
+/**
+ * For the Reshuffle button: the same songs in another good order. Locked songs
+ * keep their spots. `alreadyShown` has every order the person has seen, as lists
+ * of song ids, so pressing again gives something new.
+ */
+export function reshuffle(
+  set: Song[],
+  { shape, lockedIds, alreadyShown }: { shape: Shape; lockedIds: string[]; alreadyShown: string[][] },
+): Song[] {
+  const loose = set.flatMap((song, spot) => (lockedIds.includes(song.id) ? [] : [spot]));
+  if (loose.length < 2) return set;
+  const { songs } = suggestOrder({
+    songs: set,
+    shape,
+    minutes: setMinutes(set),
+    // Every song stays in the set. Only the order changes.
+    mustPlays: set.map((song) => song.id),
+    locked: Object.fromEntries(set.flatMap((song, spot) => (lockedIds.includes(song.id) ? [[spot, song.id]] : []))),
+    alreadyShown,
+  });
+  if (songs.some((song, spot) => song !== set[spot])) return songs;
+  // The best order is the one already there, so move each loose song along by one.
+  const moved = [...set];
+  loose.forEach((spot, i) => (moved[loose[(i + 1) % loose.length]] = set[spot]));
+  return moved;
 }
 
 /** The songs that would fit best in one spot of a set, best first. */

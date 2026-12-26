@@ -40,6 +40,20 @@ export const MoreIcon = () => (
   </Icon>
 );
 
+export const ShuffleIcon = () => (
+  <Icon>
+    <path d="M2.5 6H6l7 8.5h4M2.5 14.5H6l2-2.5M11 8.5 13 6h4M14.5 3l3 3-3 3M14.5 11.5l3 3-3 3" />
+  </Icon>
+);
+
+/** A padlock: solid and shut, or an outline with its bar lifted. */
+export const LockIcon = ({ shut }: { shut: boolean }) => (
+  <Icon>
+    <path d="M4.5 9.5h11v7h-11z" fill={shut ? "currentColor" : "none"} />
+    <path d={shut ? "M7 9.5V6.5a3 3 0 0 1 6 0v3" : "M7 9.5V5a3 3 0 0 1 6 0v1"} />
+  </Icon>
+);
+
 /** The handle for dragging a song. */
 export const DragIcon = () => (
   <Icon>
