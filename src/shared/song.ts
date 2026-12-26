@@ -23,6 +23,14 @@ export type Sound = {
   speechiness: number;
 };
 
+/** How intense a song measures. Energy is ranked from this plus BPM (see energy.ts). */
+export type Intensity = {
+  /** 0 to 1. */
+  rating: number;
+  /** In decibels, so usually below zero. Closer to zero is louder. */
+  loudness: number;
+};
+
 /** `null` always means "we don't know", never zero. */
 export type Song = {
   id: string;
@@ -35,6 +43,8 @@ export type Song = {
   key: Key | null;
   /** 1 to 10, ranked against the rest of the playlist. Songs the app can't find get 5. */
   energy: number;
+  /** Kept so energy can be ranked again when songs are added. */
+  intensity: Intensity | null;
   sound: Sound | null;
   /** The song's Spotify page. Songs typed in by hand don't have one. */
   link: string | null;
