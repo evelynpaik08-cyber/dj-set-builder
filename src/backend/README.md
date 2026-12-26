@@ -12,4 +12,4 @@ Gets song data: a Spotify link or a search goes in, and songs with BPM, key and 
 
 The web addresses are `/api/playlist` and `/api/search`, in `src/app/api`.
 
-Still to come: GetSongBPM as a backup for songs ReccoBeats doesn't have, if it passes a test.
+GetSongBPM was tested as a backup and left out. It had none of the 8 songs ReccoBeats missed in a 100-song EDM playlist, and 1 of 31 others from the same playlist.

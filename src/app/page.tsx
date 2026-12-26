@@ -1,5 +1,3 @@
-import { SongDataCredit } from "@/frontend/SongDataCredit";
-
 export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col px-6 py-6 sm:px-10 sm:py-8">
@@ -12,9 +10,6 @@ export default function Home() {
           into it. Still being built.
         </p>
       </main>
-      <footer>
-        <SongDataCredit />
-      </footer>
     </div>
   );
 }
