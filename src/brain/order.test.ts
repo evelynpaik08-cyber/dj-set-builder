@@ -2,8 +2,9 @@ import { describe, expect, test } from "vitest";
 import { needsInfo, type Key, type Song } from "@/shared/song";
 import { testPlaylist } from "@/shared/testPlaylist";
 import { keyMatch } from "./match";
-import { reshuffle, setMinutes, suggestOrder, swapOptions } from "./order";
+import { reshuffle, setMinutes, staysPut, suggestOrder, swapOptions } from "./order";
 import { makeScorer } from "./score";
+import { pairId } from "./tips";
 import { SHAPES, type Shape } from "./shapes";
 
 const ids = (songs: Song[]) => songs.map((song) => song.id);
@@ -167,6 +168,15 @@ describe("reshuffle", () => {
     expect(ids(moved).sort()).toEqual(ids(set).sort());
     for (const spot of [0, 4, set.length - 1]) expect(moved[spot]).toBe(set[spot]);
     expect(ids(moved)).not.toEqual(ids(set));
+  });
+
+  test("keeps the songs of a kept pair together, in their spots", () => {
+    const keptPairs = [pairId(set[3], set[4]), pairId(set[4], set[5]), pairId(set[9], set[2])];
+    const moved = reshuffle(set, { shape: "slow-build", lockedIds: [set[0].id], keptPairs, alreadyShown: [ids(set)] });
+    for (const spot of [0, 3, 4, 5]) expect(moved[spot]).toBe(set[spot]);
+    expect(ids(moved)).not.toEqual(ids(set));
+    // Songs 9 and 2 aren't next to each other, so that pair holds nothing in place.
+    expect(staysPut(set, [set[0].id], keptPairs)).toEqual([0, 3, 4, 5].map((spot) => set[spot].id));
   });
 
   test("gives a new order every time", () => {

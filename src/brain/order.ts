@@ -2,6 +2,7 @@ import { needsInfo, type Song } from "@/shared/song";
 import { isTooFar } from "./match";
 import { makeScorer } from "./score";
 import type { Shape } from "./shapes";
+import { pairId } from "./tips";
 
 // Suggests which songs to play and in what order.
 //
@@ -245,16 +246,33 @@ export function suggestOrder({
   };
 }
 
+/** The ids of songs that reshuffling doesn't move: locked ones, and both songs of each kept pair. */
+export const staysPut = (set: Song[], lockedIds: string[], keptPairs: string[]): string[] =>
+  set
+    .filter(
+      (song, i) =>
+        lockedIds.includes(song.id) ||
+        (i > 0 && keptPairs.includes(pairId(set[i - 1], song))) ||
+        (i + 1 < set.length && keptPairs.includes(pairId(song, set[i + 1]))),
+    )
+    .map((song) => song.id);
+
 /**
  * For the Reshuffle button: the same songs in another good order. Locked songs
- * keep their spots. `alreadyShown` has every order the person has seen, as lists
+ * and kept pairs (see `pairId`) keep their spots. `alreadyShown` has every order the person has seen, as lists
  * of song ids, so pressing again gives something new.
  */
 export function reshuffle(
   set: Song[],
-  { shape, lockedIds, alreadyShown }: { shape: Shape; lockedIds: string[]; alreadyShown: string[][] },
+  {
+    shape,
+    lockedIds,
+    keptPairs = [],
+    alreadyShown,
+  }: { shape: Shape; lockedIds: string[]; keptPairs?: string[]; alreadyShown: string[][] },
 ): Song[] {
-  const loose = set.flatMap((song, spot) => (lockedIds.includes(song.id) ? [] : [spot]));
+  const put = staysPut(set, lockedIds, keptPairs);
+  const loose = set.flatMap((song, spot) => (put.includes(song.id) ? [] : [spot]));
   if (loose.length < 2) return set;
   const { songs } = suggestOrder({
     songs: set,
@@ -262,7 +280,7 @@ export function reshuffle(
     minutes: setMinutes(set),
     // Every song stays in the set. Only the order changes.
     mustPlays: set.map((song) => song.id),
-    locked: Object.fromEntries(set.flatMap((song, spot) => (lockedIds.includes(song.id) ? [[spot, song.id]] : []))),
+    locked: Object.fromEntries(set.flatMap((song, spot) => (put.includes(song.id) ? [[spot, song.id]] : []))),
     alreadyShown,
   });
   if (songs.some((song, spot) => song !== set[spot])) return songs;

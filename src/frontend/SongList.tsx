@@ -37,7 +37,8 @@ type Props = {
   /** The best songs to put in one place of the set instead, best first. */
   swapOptions: (place: number) => Song[];
   onSwap: (place: number, song: Song) => void;
-  onReshuffle: () => void;
+  /** Missing when fewer than two songs can move. */
+  onReshuffle: (() => void) | undefined;
   /** Missing when the order hasn't changed. */
   onUndo: (() => void) | undefined;
 };
@@ -223,8 +224,6 @@ export function SongList({ songs, spot, tints, flagged, onPick, onMove, locked, 
     if (over && over.id !== active.id) onMove(placeOf(active.id), placeOf(over.id));
   };
 
-  const tooFewLoose = songs.length - locked.length < 2;
-
   return (
     <section aria-label="Playlist">
       <div className="bg-black md:sticky md:top-0 md:z-30">
@@ -233,8 +232,8 @@ export function SongList({ songs, spot, tints, flagged, onPick, onMove, locked, 
         <button
           type="button"
           onClick={onReshuffle}
-          disabled={tooFewLoose}
-          title={tooFewLoose ? "Unlock at least two songs to reshuffle" : "Try another order. Locked songs stay in place"}
+          disabled={!onReshuffle}
+          title={onReshuffle ? "Try another order. Locked songs and flagged mixes stay in place" : "Too few songs can move. Unlock some, or take a flag off"}
           className="key flex items-center gap-2 rounded px-3 max-md:h-11 max-md:text-[15px] md:px-2.5"
         >
           <ShuffleIcon />

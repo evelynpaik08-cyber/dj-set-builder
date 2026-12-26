@@ -14,7 +14,7 @@ Picks the song order and the mixing tips. It only works with songs it's given, s
 | `stepGroups.ts` | Sorts a tip's steps by when they happen: before the mix, on a beat, or any time |
 | `gear.ts` | What each board can do, so tips only name controls the DJ has |
 
-To reshuffle a set, call `reshuffle` with the ids of its locked songs, and every order already shown in `alreadyShown`. It keeps every song, and locked songs stay in their spots.
+To reshuffle a set, call `reshuffle` with the ids of its locked songs, the pairs to keep together in `keptPairs`, and every order already shown in `alreadyShown`. It keeps every song, and locked songs and kept pairs stay in their spots.
 
 Tips stay varied only if the app remembers them. Keep a list of every `mix` a person has been shown, and pass it in as `shown`.
 
