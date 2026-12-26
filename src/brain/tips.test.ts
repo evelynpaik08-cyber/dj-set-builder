@@ -186,6 +186,54 @@ describe("steps people would get stuck on", () => {
   });
 });
 
+/** Songs whose keys never fit the next one, so a smooth blend is never the easy answer. */
+const inClashingKeys = (i: number, energy: number) =>
+  song(`${i}`, { energy, key: i % 2 ? "Eb major" : "A minor" });
+
+describe("two songs that blend easily", () => {
+  const [porchLight, slowElevator] = testPlaylist;
+  const parts = { parts: ALL_PARTS };
+
+  test("Slow Elevator into Porch Light is a smooth blend, step by step", () => {
+    for (const gear of [flx4, basic]) {
+      const [tip] = suggestTips([slowElevator, porchLight], { gear });
+      expect(tip.name).toBe("Smooth blend");
+      expect(tip.steps[0]).toContain("Match Porch Light to Slow Elevator's 123 BPM");
+      expect(tip.steps[1]).toMatch(/On beat 1.*over 8 bars/);
+      expect(tip.steps[2]).toContain("swap the bass");
+    }
+  });
+
+  test("always blend when the set is calm, even after tapping Switch", () => {
+    for (const gear of [flx4, basic]) {
+      for (const [from, to] of [[2, 1.5], [2, 4.5], [6, 6], [6, 3]]) {
+        const tips = everyTip(song("a", { ...parts, energy: from }), song("b", { ...parts, energy: to }), gear);
+        for (const { mix } of tips) expect(MIX_TYPES[mix].join, mix).toBe("blend");
+      }
+    }
+  });
+
+  test("can still get a bold move at a big moment, but never a mix meant for songs that clash", () => {
+    const loud = everyMix(song("a", { energy: 9 }), song("b", { energy: 9 }));
+    expect(loud).toContain("fader-tease");
+    for (const mix of ["chorus-handover", "echo-exit", "let-it-finish"] as const) expect(loud).not.toContain(mix);
+  });
+});
+
+test("chorus handover is for songs whose keys or tempos clash", () => {
+  const a = song("a");
+  expect(everyMix(a, song("b", { key: "Eb major" }))).toContain("chorus-handover");
+  expect(everyMix(a, song("b", { bpm: 100 }))).toContain("chorus-handover");
+});
+
+test("cuts say what to do about the tempo", () => {
+  const cuts = situations
+    .filter((s) => s.bpm !== null)
+    .flatMap((s) => everyTip(song("a"), song("b", s), flx4))
+    .filter((tip) => MIX_TYPES[tip.mix].join === "cut");
+  for (const tip of cuts) expect(tip.steps[0], tip.mix).toMatch(/^(Match .* BPM|Turn (off sync|sync off))/);
+});
+
 describe("suggestTips", () => {
   test("gives one tip per transition, whatever the songs are", () => {
     for (const gear of [flx4, basic]) {
@@ -201,7 +249,7 @@ describe("suggestTips", () => {
   });
 
   test("leads 8 of 14 with a creative mix, never more than two in a row", () => {
-    const songs = Array.from({ length: 15 }, (_, i) => song(`${i}`, { energy: 1 + ((i * 7) % 10) }));
+    const songs = Array.from({ length: 15 }, (_, i) => inClashingKeys(i, 1 + ((i * 7) % 10)));
     const kinds = suggestTips(songs, { gear: flx4 }).map((tip) => tip.kind);
     expect(kinds.filter((kind) => kind === "creative")).toHaveLength(8);
     expect(kinds.join(" ")).not.toContain("creative creative creative");
@@ -209,7 +257,7 @@ describe("suggestTips", () => {
 
   test("puts the creative mixes at the big energy moments", () => {
     const energies = [2, 2, 2, 2, 9, 9, 2, 2];
-    const songs = energies.map((energy, i) => song(`${i}`, { energy }));
+    const songs = energies.map((energy, i) => inClashingKeys(i, energy));
     const kinds = suggestTips(songs, { gear: flx4 }).map((tip) => tip.kind);
     expect(kinds[3]).toBe("creative");
     expect(kinds[5]).toBe("creative");
@@ -230,7 +278,7 @@ describe("suggestTips", () => {
 
   test("picks mixes the person hasn't seen lately", () => {
     const energies = [3, 5, 5, 7, 7, 9, 9, 8, 5, 5, 7, 7, 9, 9, 9];
-    const songs = energies.map((energy, i) => song(`${i}`, { energy }));
+    const songs = energies.map((energy, i) => inClashingKeys(i, energy));
     const first = suggestTips(songs, { gear: flx4 }).map((tip) => tip.mix);
     const second = suggestTips(songs, { gear: flx4, shown: first }).map((tip) => tip.mix);
     expect(second).not.toEqual(first);
@@ -291,6 +339,14 @@ describe("switchTip", () => {
       }
     }
   });
+});
+
+test("never suggests the same mix twice in a row", () => {
+  for (const gear of [flx4, basic]) {
+    const songs = Array.from({ length: 15 }, (_, i) => song(`${i}`, { energy: 9 }));
+    const mixes = suggestTips(songs, { gear }).map((tip) => tip.mix);
+    mixes.forEach((mix, i) => expect(mix).not.toBe(mixes[i - 1]));
+  }
 });
 
 describe("shortTitle", () => {
