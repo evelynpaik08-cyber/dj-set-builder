@@ -22,8 +22,8 @@ Segwave turns a playlist into a DJ set: which song goes next, and how to mix int
 ## Constraints
 
 - A tool, not a lesson: clear, concise, with only a few icons.
-- Dark and minimal, with one accent color. It should feel like DJ gear, not a dashboard.
+- Dark and minimal, in quiet, mature colors. It should feel like DJ gear, not a dashboard.
 - Works on phones and laptops.
-- Follows Evelyn's drawing: a turntable on each side of the guide; Clean, Rough and Switch under the guide; then the energy line, the crossfader with an arrow at each end, and the playlist.
+- Follows Evelyn's drawing: a turntable on each side of the guide; Clean, Rough and Switch under the guide; then the energy line with a Load button beside it, and the playlist. Swiping or pressing Load goes to the next transition. There is no slider.
 - Album covers stay square, still and uncovered, with Spotify's logo and a link back, because of Spotify's design rules.
 - No accounts. Sets are saved on the device.
