@@ -4,7 +4,14 @@ The pieces that make up the screens.
 
 | File | What it does |
 | --- | --- |
-| `SetScreen.tsx` | The home page. It remembers which transition is showing and passes it to the pieces below |
+| `App.tsx` | Goes from one screen to the next: load, set up, then the set |
+| `LoadScreen.tsx` | Two empty decks and a place for a playlist link |
+| `loadPlaylist.ts` | Asks the backend for the songs in a playlist |
+| `SetupScreen.tsx` | Must-plays, set length and energy shape |
+| `SetScreen.tsx` | The set. It remembers which transition is showing and passes it to the pieces below |
+| `Stage.tsx` | The layout that all three screens share |
+| `EmptyDecks.tsx` | The beats and decks before there is a set |
+| `Spotify.tsx` | The Spotify logo with a link back, which its design rules ask for |
 | `Logo.tsx` | The logo in the top bar. `src/app/icon.svg` is the same mark for browser tabs |
 | `BeatRows.tsx` | The mix as two rows of beats, with the steps marked on top |
 | `beatLines.ts` | Works out the lines in those rows |
@@ -15,6 +22,7 @@ The pieces that make up the screens.
 | `EnergyMeter.tsx` | The energy bar, drawn like a mixer's level meters |
 | `words.ts` | DJ words the guide uses, with their meanings |
 | `SongList.tsx` | The playlist, in set order. Dragging a handle moves a song (dnd-kit) |
+| `SongEditor.tsx` | A song's details, opened with its pencil |
 | `tint.ts`, `useTints.ts` | Take each song's color from its album cover |
 | `useSwipe.ts` | Lets a finger swipe to the next or last transition |
 | `icons.tsx` | The small pictures on buttons |

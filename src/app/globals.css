@@ -17,6 +17,8 @@
   --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
   /* A record being cued: it turns, then settles. --from is where it starts. */
   --animate-cue: cue 650ms var(--ease-settle);
+  /* One turn takes as long as on a real record, at 33 turns a minute. */
+  --animate-play: play 1.8s linear infinite;
   --animate-swap: swap 180ms ease-out;
   /* A new song name arrives from the side the set is moving from. */
   --animate-arrive: arrive 350ms var(--ease-settle);
@@ -97,6 +99,12 @@ body {
 @keyframes cue {
   from {
     rotate: var(--from);
+  }
+}
+
+@keyframes play {
+  to {
+    rotate: 1turn;
   }
 }
 

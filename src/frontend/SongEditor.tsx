@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NOTES, type Key, type Song, type SongPart } from "@/shared/song";
+import { SpotifyLink } from "./Spotify";
 
 /** What people can correct. */
 export type SongDetails = Pick<Song, "bpm" | "key" | "energy" | "parts">;
@@ -133,6 +134,13 @@ export function SongEditor({ song, onSave, onCancel }: Props) {
           ))}
         </div>
       </fieldset>
+      {song.link && (
+        <div className="mt-2">
+          <SpotifyLink href={song.link} white>
+            Listen on Spotify
+          </SpotifyLink>
+        </div>
+      )}
       {/* On wide screens these sit at the end of the first line, so more songs stay in view. */}
       <div className="mt-3 flex gap-1.5 md:absolute md:top-6 md:right-6 md:mt-0">
         <button
