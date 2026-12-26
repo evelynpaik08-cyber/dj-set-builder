@@ -1,8 +1,8 @@
 import { arrayMove } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { chosenGear, type GearChoice } from "@/brain/gear";
-import { feltBpm } from "@/brain/match";
-import { reshuffle } from "@/brain/order";
+import { feltBpm, isTooFar } from "@/brain/match";
+import { reshuffle, swapOptions } from "@/brain/order";
 import type { Shape } from "@/brain/shapes";
 import { editTips, pairId, regearTips, songNames, switchTip, updateTips } from "@/brain/tips";
 import type { Song } from "@/shared/song";
@@ -32,6 +32,8 @@ type Props = {
   start: Progress;
   /** Everything that should still be here on the next visit. */
   onProgress: (progress: Progress) => void;
+  /** The playlist the set came from, for swapping songs. Empty once another playlist is loaded. */
+  spares: Song[];
   /** The board someone plays on. "skipped" when they were asked and didn't say. */
   gear: GearChoice | "skipped" | undefined;
   onGear: (gear: GearChoice | "skipped") => void;
@@ -41,7 +43,7 @@ type Props = {
   onEdit: (id: string, details: SongDetails) => void;
 };
 
-export function SetScreen({ address, name, shape, start, onProgress, gear: choice, onGear, onNewSet, onEdit }: Props) {
+export function SetScreen({ address, name, shape, start, onProgress, spares, gear: choice, onGear, onNewSet, onEdit }: Props) {
   const [songs, setSongs] = useState(start.songs);
   /** The current transition, and the one shown before it, so records know which way to turn. */
   const [{ spot, from }, setPlace] = useState({ spot: start.spot, from: start.spot });
@@ -153,7 +155,15 @@ export function SetScreen({ address, name, shape, start, onProgress, gear: choic
     if (!before) return;
     setEarlier(earlier.slice(0, -1));
     // Only the order goes back. Corrections to songs stay.
-    reorder(before.ids.map((id) => songs[ids.indexOf(id)]), before.byHand);
+    const known = before.swappedOut ? [...songs, before.swappedOut] : songs;
+    reorder(before.ids.map((id) => known.find((song) => song.id === id)!), before.byHand);
+  };
+
+  const swapSong = (place: number, song: Song) => {
+    const swappedOut = songs[place];
+    setEarlier([...earlier, { ids, byHand: false, swappedOut }]);
+    setLocked(locked.filter((id) => id !== swappedOut.id));
+    reorder(songs.with(place, song), false);
   };
 
   const editSong = (id: string, details: SongDetails) => {
@@ -227,6 +237,7 @@ export function SetScreen({ address, name, shape, start, onProgress, gear: choic
       >
         <Guide
           tip={tip}
+          bigJump={isTooFar(now, next)}
           spot={spot}
           place={`${spot + 1}/${last + 1}${spot === last ? " last mix" : ""}`}
           songs={[
@@ -284,6 +295,8 @@ export function SetScreen({ address, name, shape, start, onProgress, gear: choic
           locked={locked}
           onLock={toggleLock}
           onEdit={editSong}
+          swapOptions={(place) => swapOptions(songs, place, { songs: spares, shape })}
+          onSwap={swapSong}
           onReshuffle={reshuffleSongs}
           onUndo={earlier.length ? undoOrder : undefined}
         />
