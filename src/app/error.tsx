@@ -11,7 +11,7 @@ export default function ErrorScreen({ retry }: { retry: () => void }) {
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-4">
       <h1 className="text-[26px] leading-8 font-bold tracking-tight">Something broke</h1>
       <p className="mt-1.5 text-pretty text-ink-soft">
-        Try again first. If it keeps happening, start over. That clears the set, ratings and edits saved in this
+        Try again first. If it keeps happening, start over. That clears the set, flags and edits saved in this
         browser.
       </p>
       <div className="mt-6 flex gap-1.5">

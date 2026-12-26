@@ -70,6 +70,13 @@ export const LockIcon = ({ shut }: { shut: boolean }) => (
   </Icon>
 );
 
+/** Marks a mix that needs work. */
+export const FlagIcon = ({ on = true }: { on?: boolean }) => (
+  <Icon>
+    <path d="M5 18V2.5M5 3h11l-2.75 4L16 11H5" fill={on ? "currentColor" : "none"} />
+  </Icon>
+);
+
 export const EditIcon = () => (
   <Icon>
     <path d="M4 16v-3L13 4l3 3-9 9zM11 6l3 3" />

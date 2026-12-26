@@ -15,8 +15,7 @@ import { useRef, useState } from "react";
 import { isTooFar } from "@/brain/match";
 import type { Song } from "@/shared/song";
 import { Cover } from "./Cover";
-import type { Rating } from "./Guide";
-import { DragIcon, EditIcon, LockIcon, ShuffleIcon, UndoIcon } from "./icons";
+import { DragIcon, EditIcon, FlagIcon, LockIcon, ShuffleIcon, UndoIcon } from "./icons";
 import { songLength } from "./songLength";
 import { SongEditor, type SongDetails } from "./SongEditor";
 import { SwapSong } from "./SwapSong";
@@ -26,8 +25,8 @@ type Props = {
   /** The current transition: this song and the one after it are playing. */
   spot: number;
   tints: string[];
-  /** How practice went, by transition. Transition 0 mixes into the second song. */
-  ratings: (Rating | undefined)[];
+  /** For each song, whether the mix into it needs work. */
+  flagged: boolean[];
   onPick: (song: number) => void;
   /** Moves a song from one place in the set to another. */
   onMove: (from: number, to: number) => void;
@@ -44,16 +43,9 @@ type Props = {
 };
 
 const row =
-  "grid pr-1 grid-cols-[2.5rem_3rem_minmax(0,1fr)_5.25rem_2.25rem_2.25rem] md:px-4 md:grid-cols-[2rem_2.25rem_2.25rem_minmax(0,5fr)_minmax(0,3fr)_3.5rem_6rem_4.5rem_4.5rem_5rem_2rem_2rem]";
+  "grid pr-1 grid-cols-[2.5rem_3rem_minmax(0,1fr)_5.25rem_2.25rem_2.25rem] md:px-4 md:grid-cols-[2rem_2.25rem_2.25rem_minmax(0,5fr)_minmax(0,3fr)_3.5rem_6rem_4.5rem_4.5rem_2rem_2rem]";
 
 const cell = "flex min-w-0 items-center px-2";
-
-/** Rough stands out, because it's the one that needs more practice. */
-const Mark = ({ rating }: { rating: Rating }) => (
-  <span className={`max-md:mr-1.5 ${rating === "rough" ? "rounded-sm bg-ink px-1 font-bold text-black" : "text-ink-soft"}`}>
-    {rating === "rough" ? "Rough" : "Clean"}
-  </span>
-);
 
 type RowProps = {
   song: Song;
@@ -61,7 +53,8 @@ type RowProps = {
   place: number;
   playing: "now" | "next" | undefined;
   tint: string;
-  rating: Rating | undefined;
+  /** True when the mix into it needs work. */
+  flagged: boolean;
   locked: boolean;
   onPick: () => void;
   onLock: () => void;
@@ -76,7 +69,7 @@ type RowProps = {
   bigJump: boolean;
 };
 
-function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, onLock, editing, onOpen, onEdit, swapOptions, onSwap, bigJump }: RowProps) {
+function SongRow({ song, place, playing, tint: ownTint, flagged, locked, onPick, onLock, editing, onOpen, onEdit, swapOptions, onSwap, bigJump }: RowProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: song.id,
     disabled: editing,
@@ -116,7 +109,13 @@ function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, 
         <DragIcon />
       </button>
       <span className="grid place-items-center font-mono text-xs text-ink-dim max-md:hidden" style={{ color: tint }}>
-        {place + 1}
+        {flagged ? (
+          <span title="The mix into this song needs work" className="text-ink">
+            <FlagIcon />
+          </span>
+        ) : (
+          place + 1
+        )}
       </span>
       <span className="grid place-items-center">
         <span className="size-10 md:size-6.5">
@@ -139,10 +138,17 @@ function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, 
             Big BPM jump
           </span>
         )}
-        <span className="max-w-full truncate text-[13px] text-ink-dim md:hidden">
-          {bigJump && <span className="mr-1.5 text-ink">Big BPM jump</span>}
-          {rating && <Mark rating={rating} />}
-          {song.artists.join(", ")}
+        {flagged && <span className="sr-only">The mix into this song needs work</span>}
+        <span className="flex max-w-full items-center gap-1.5 text-[13px] text-ink-dim md:hidden">
+          {flagged && (
+            <span className="shrink-0 text-ink">
+              <FlagIcon />
+            </span>
+          )}
+          <span className="truncate">
+            {bigJump && <span className="mr-1.5 text-ink">Big BPM jump</span>}
+            {song.artists.join(", ")}
+          </span>
         </span>
       </span>
       <span className={`${cell} text-ink-soft max-md:hidden`}>
@@ -160,7 +166,6 @@ function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, 
         {songLength(song)}
       </span>
       <span className={`${cell} pt-0.5 font-mono text-[13px] text-ink-soft max-md:hidden`}>{Math.round(song.energy)}</span>
-      <span className={`${cell} text-[13px] max-md:hidden`}>{rating && <Mark rating={rating} />}</span>
       <button
         type="button"
         onClick={onLock}
@@ -205,7 +210,7 @@ function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, 
 /** Songs only move up and down. */
 const upAndDown: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 
-export function SongList({ songs, spot, tints, ratings, onPick, onMove, locked, onLock, onEdit, swapOptions, onSwap, onReshuffle, onUndo }: Props) {
+export function SongList({ songs, spot, tints, flagged, onPick, onMove, locked, onLock, onEdit, swapOptions, onSwap, onReshuffle, onUndo }: Props) {
   /** The song whose details are open. */
   const [editing, setEditing] = useState<string>();
   const sensors = useSensors(
@@ -257,7 +262,6 @@ export function SongList({ songs, spot, tints, ratings, onPick, onMove, locked, 
         <span className={`${cell} max-md:hidden`}>Key</span>
         <span className={`${cell} max-md:hidden`}>Length</span>
         <span className={`${cell} max-md:hidden`}>Energy</span>
-        <span className={`${cell} max-md:hidden`}>Practice</span>
       </div>
       </div>
       <DndContext
@@ -290,7 +294,7 @@ export function SongList({ songs, spot, tints, ratings, onPick, onMove, locked, 
                 place={i}
                 playing={i === spot ? "now" : i === spot + 1 ? "next" : undefined}
                 tint={tints[i]}
-                rating={ratings[i - 1]}
+                flagged={flagged[i]}
                 locked={locked.includes(song.id)}
                 onPick={() => onPick(i)}
                 onLock={() => onLock(song.id)}

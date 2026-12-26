@@ -2,13 +2,10 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type StepGroup, stepGroups } from "@/brain/stepGroups";
 import type { Tip } from "@/brain/tips";
 import { BeatRows } from "./BeatRows";
-import { CheckIcon, MoreIcon, SwitchIcon, UndoIcon } from "./icons";
+import { FlagIcon, MoreIcon, SwitchIcon, UndoIcon } from "./icons";
 import { placeWords } from "./placeWords";
 import { KEY_WORDS, splitNames } from "./splitNames";
 import { wordsIn } from "./words";
-
-/** How practice went: it works, or it still needs work. */
-export type Rating = "clean" | "rough";
 
 type Props = {
   tip: Tip;
@@ -278,23 +275,16 @@ function Why({ tip }: { tip: Tip }) {
   );
 }
 
-/** Says how practice went. */
-export function Practice({ rating, onRate }: { rating: Rating | undefined; onRate: (rating: Rating) => void }) {
-  return (
-    <div className="flex items-center gap-x-0.5" role="group" aria-label="Practice">
-      {(["clean", "rough"] as const).map((name) => (
-        <button
-          key={name}
-          type="button"
-          aria-pressed={rating === name}
-          title={name === "clean" ? "Clean: it works (C)" : "Rough: practice it more (R)"}
-          onClick={() => onRate(name)}
-          className={`${key} w-24 ${name === "clean" ? "rounded-l" : "rounded-r"} focus-visible:z-10 aria-pressed:bg-ink aria-pressed:font-bold aria-pressed:text-black`}
-        >
-          {rating === name && <CheckIcon />}
-          {name === "clean" ? "Clean" : "Rough"}
-        </button>
-      ))}
-    </div>
-  );
-}
+/** Flags a mix that needs more practice. The flag also shows in the song list. */
+export const NeedsWork = ({ on, onToggle }: { on: boolean; onToggle: () => void }) => (
+  <button
+    type="button"
+    aria-pressed={on}
+    title={on ? "Take the flag off (F)" : "Flag this mix to practice it later (F)"}
+    onClick={onToggle}
+    className={`${key} rounded aria-pressed:bg-ink aria-pressed:text-black`}
+  >
+    <FlagIcon on={on} />
+    Needs work
+  </button>
+);

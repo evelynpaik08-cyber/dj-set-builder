@@ -3,7 +3,6 @@ import { MIX_TYPES, type MixId } from "@/brain/mixTypes";
 import { isShape, type Shape } from "@/brain/shapes";
 import { pairId, type Tip } from "@/brain/tips";
 import type { Song } from "@/shared/song";
-import type { Rating } from "./Guide";
 import type { Wishes } from "./SetupScreen";
 import type { SongDetails } from "./SongEditor";
 
@@ -45,9 +44,10 @@ export type Progress = {
   tips: Record<string, Tip>;
   /** Every mix shown so far, oldest first, across all sets. */
   shown: MixId[];
-  ratings: Partial<Record<string, Rating>>;
+  /** The pairs whose mix still needs work. */
+  flagged: string[];
   /** What each switch replaced, newest last, so it can be undone. */
-  replaced: Partial<Record<string, { tip: Tip; rating?: Rating }[]>>;
+  replaced: Partial<Record<string, { tip: Tip }[]>>;
   /** The ids of songs that stay in their spots when the rest are reshuffled. */
   locked: string[];
   /** The orders before each change, newest last, so a change can be undone. */
@@ -71,7 +71,7 @@ export function startProgress(songs: Song[], tips: Tip[], shownBefore: MixId[] =
     spot: 0,
     tips: Object.fromEntries(tips.map((tip, i) => [pairId(songs[i], songs[i + 1]), tip])),
     shown: [...shownBefore, ...tips.map((tip) => tip.mix)].slice(-SHOWN_LIMIT),
-    ratings: {},
+    flagged: [],
     replaced: {},
     locked: [],
     earlier: [],
@@ -114,6 +114,13 @@ function knownGear(gear: Session["gear"]): Session["gear"] {
   return { board: gear.board, software };
 }
 
+/** Until the flags came, people marked mixes as "clean" or "rough". Rough ones needed work. */
+function withFlags(progress: Partial<Progress> & { ratings?: Record<string, string> } | undefined) {
+  if (!progress || progress.flagged) return progress;
+  const { ratings = {}, ...rest } = progress;
+  return { ...rest, flagged: Object.keys(ratings).filter((pair) => ratings[pair] === "rough") };
+}
+
 /** Reads what was saved, leaving out anything that no longer works. */
 export function openSaved(
   sessionText: string | null,
@@ -122,7 +129,7 @@ export function openSaved(
   const parsed = parse<Session>(sessionText);
   if (!parsed?.screen || !parsed.wishes || !parsed.edits || !isShape(parsed.wishes.shape)) return;
   const session = { ...parsed, gear: knownGear(parsed.gear) } as Session;
-  const progress = parse<Progress>(progressText);
+  const progress = withFlags(parse<Progress>(progressText));
   if (session.set && isUsable(progress)) return { session, progress };
   const screen = session.playlist ? "setup" : "load";
   return { session: { ...session, set: undefined, screen: session.set ? screen : session.screen } };
