@@ -7,7 +7,7 @@ import { MIX_IDS, MIX_TYPES, type Blanks, type EnergyMove, type MixId, type MixT
 // Recommends how to mix each song into the next.
 //
 // It looks at the tempo, key, energy, gear and song parts to see which of the
-// 45 mix types fit, then picks the one the person has gone longest without
+// 42 mix types fit, then picks the one the person has gone longest without
 // seeing. Nothing is written by AI: a tip is a mix type with its blanks filled in.
 
 /** A 45-minute set of 15 songs has 14 transitions, and 8 of them lead with a creative mix. */

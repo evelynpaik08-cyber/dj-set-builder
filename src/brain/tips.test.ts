@@ -25,7 +25,7 @@ const song = (id: string, details: Partial<Song> = {}): Song => ({
 
 const ALL_PARTS: SongPart[] = [
   "drums-only", "breakdown", "build-up", "hook", "quiet-intro",
-  "drum-intro", "vocal-free-outro", "drum-fill", "early-vocal", "clean-note",
+  "drum-intro", "vocal-free-outro", "drum-fill", "early-vocal",
 ];
 
 /** Taps Switch until every mix that fits has come up. */
@@ -77,12 +77,12 @@ describe("shiftToFit", () => {
 });
 
 describe("the mix types", () => {
-  test("match the inventory: 10 safe, 14 creative for almost any song, 21 that need a part", () => {
+  test("match the inventory: 10 safe, 12 creative for almost any song, 20 that need a part", () => {
     const types = Object.values(MIX_TYPES);
-    expect(types).toHaveLength(45);
+    expect(types).toHaveLength(42);
     expect(types.filter((t) => t.kind === "safe")).toHaveLength(10);
-    expect(types.filter((t) => t.kind === "creative" && !t.needs)).toHaveLength(14);
-    expect(types.filter((t) => t.kind === "creative" && t.needs)).toHaveLength(21);
+    expect(types.filter((t) => t.kind === "creative" && !t.needs)).toHaveLength(12);
+    expect(types.filter((t) => t.kind === "creative" && t.needs)).toHaveLength(20);
   });
 
   test("can all come up when the songs have every part", () => {
@@ -99,11 +99,11 @@ describe("gear", () => {
     MIX_IDS.filter((id) => (MIX_TYPES[id].controls ?? []).every((c) => gear.controls.has(c))).length;
 
   test("supports as many mix types as the board research found", () => {
-    expect(supported(flx4)).toBe(45);
-    expect(supported(gearFor("ddj-flx2"))).toBe(41);
-    expect(supported(gearFor("mixtrack-pro-fx"))).toBe(40);
-    expect(supported(basic)).toBe(30);
-    expect(supported(otherGear(["filter", "echo"]))).toBe(37);
+    expect(supported(flx4)).toBe(42);
+    expect(supported(gearFor("ddj-flx2"))).toBe(38);
+    expect(supported(gearFor("mixtrack-pro-fx"))).toBe(37);
+    expect(supported(basic)).toBe(29);
+    expect(supported(otherGear(["filter", "echo"]))).toBe(34);
   });
 
   test("leaves out rekordbox-only mixes in other software", () => {
@@ -166,7 +166,7 @@ describe("steps people would get stuck on", () => {
   const onFlx4 = stepsFor(flx4);
 
   test("Beat FX steps say which channel, how strong, and when to turn it off", () => {
-    for (const id of ["echo-exit", "echo-fake-out", "beatless-reset", "reverb-wash", "diy-breakdown"] as const) {
+    for (const id of ["echo-exit", "beatless-reset", "reverb-wash", "diy-breakdown"] as const) {
       expect(onFlx4.get(id)).toMatch(/Beat FX to .*Song a's channel.*LEVEL\/DEPTH.*off/);
     }
   });
@@ -257,7 +257,7 @@ describe("suggestTips", () => {
 
   test("puts the creative mixes at the big energy moments", () => {
     const energies = [2, 2, 2, 2, 9, 9, 2, 2];
-    const songs = energies.map((energy, i) => inClashingKeys(i, energy));
+    const songs = energies.map((energy, i) => ({ ...inClashingKeys(i, energy), parts: ALL_PARTS }));
     const kinds = suggestTips(songs, { gear: flx4 }).map((tip) => tip.kind);
     expect(kinds[3]).toBe("creative");
     expect(kinds[5]).toBe("creative");
@@ -278,7 +278,7 @@ describe("suggestTips", () => {
 
   test("picks mixes the person hasn't seen lately", () => {
     const energies = [3, 5, 5, 7, 7, 9, 9, 8, 5, 5, 7, 7, 9, 9, 9];
-    const songs = energies.map((energy, i) => inClashingKeys(i, energy));
+    const songs = energies.map((energy, i) => ({ ...inClashingKeys(i, energy), parts: ALL_PARTS }));
     const first = suggestTips(songs, { gear: flx4 }).map((tip) => tip.mix);
     const second = suggestTips(songs, { gear: flx4, shown: first }).map((tip) => tip.mix);
     expect(second).not.toEqual(first);

@@ -29,9 +29,7 @@ export type SongPart =
   | "vocal-free-outro"
   | "drum-fill"
   /** The vocal starts just before the first beat of a phrase. */
-  | "early-vocal"
-  /** One note or chord that stands on its own. */
-  | "clean-note";
+  | "early-vocal";
 
 /** How a song sounds, each from 0 to 1. The brain uses it to keep similar songs close. */
 export type Sound = {

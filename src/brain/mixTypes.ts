@@ -2,7 +2,7 @@ import type { SongPart } from "@/shared/song";
 import type { Control } from "./gear";
 import type { KeyMove, TempoMatch } from "./match";
 
-// The 45 ways to mix two songs, from the mix inventory linked in the PRD.
+// The 42 ways to mix two songs, from the mix inventory linked in the PRD.
 // Each says when it fits and how to do it. tips.ts picks one and fills in the blanks.
 
 export type EnergyMove = "up" | "steady" | "down";
@@ -318,26 +318,6 @@ const mixTypes = {
       `One phrase later, ${swapBass}. Then fade ${a} out.`,
     ],
   },
-  "one-note-bridge": {
-    name: "One-note bridge",
-    kind: "creative",
-    tempo: CLOSE,
-    key: ["lift", "clash"],
-    energy: UP_OR_STEADY,
-    needs: { a: ["clean-note"] },
-    join: "blend",
-    bigMomentOnly: true,
-    lines: ({ a, b }) => [
-      `Boil ${a} down to one note, then open into ${b}.`,
-      `Loop a single sound to hide the key change.`,
-      `Use one beat of ${a} as a stepping stone.`,
-    ],
-    steps: ({ a, b }) => [
-      `Find one note or chord in ${a} that sounds good over ${b} in your headphones.`,
-      `For the last 4 beats of a phrase, loop just that beat.`,
-      `Bring ${b} in on beat 1 and fade the loop out.`,
-    ],
-  },
 
   // ---- Punchy ----
 
@@ -556,27 +536,6 @@ const mixTypes = {
       `Slide the crossfader over as the new phrase lands.`,
     ],
   },
-  "echo-fake-out": {
-    name: "Echo fake-out",
-    kind: "creative",
-    tempo: CLOSE,
-    key: ANY_KEY,
-    energy: UP_OR_STEADY,
-    controls: ["echo"],
-    join: "cut",
-    bigMomentOnly: true,
-    lines: ({ a }) => [
-      `Make them think ${a} is over, then bring it back once.`,
-      `Fade ${a} into echo, return, then switch.`,
-      `Say goodbye to ${a} twice.`,
-    ],
-    steps: ({ a, b, echoSetup }) => [
-      `${echoSetup}.`,
-      `Near the end of a phrase, turn the echo on and lower ${a}'s fader.`,
-      `On the next first beat, turn the echo off and bring ${a} back at full volume.`,
-      `One phrase later, do it again, but bring in ${b} instead.`,
-    ],
-  },
   "stutter-fill": {
     name: "Stutter fill",
     kind: "creative",
@@ -633,25 +592,6 @@ const mixTypes = {
       `In rekordbox's FX panel, switch the CFX (Sound Color FX) from Filter to Noise. Set a hot cue on ${b}'s drop, or its first chorus if it has none.`,
       `Turn ${a}'s ${noiseKnob} slowly to the right, to about 2 o'clock, over the last 8 bars before the change.`,
       `On beat 1, cut ${a} and the noise together, and hit the cue. Then turn ${a}'s knob back to the middle.`,
-    ],
-  },
-  "filter-wobble": {
-    name: "Filter wobble",
-    kind: "creative",
-    tempo: CLOSE,
-    key: ANY_KEY,
-    energy: UP_OR_STEADY,
-    controls: ["filter"],
-    join: "cut",
-    lines: ({ a, b }) => [
-      `Rock ${a}'s filter in time, then swap.`,
-      `Play the filter like an instrument.`,
-      `Make ${a} breathe before ${b} arrives.`,
-    ],
-    steps: ({ a, b, filterKnob }) => [
-      `Set a hot cue on beat 1 of ${b}'s main section, and put one hand on ${a}'s ${filterKnob}.`,
-      `For the last 8 beats of a phrase, turn it a little left, then a little right, in time with the beat.`,
-      `On beat 1 of the next phrase, hit the cue and slide the crossfader across. Then turn the knob back to the middle.`,
     ],
   },
 

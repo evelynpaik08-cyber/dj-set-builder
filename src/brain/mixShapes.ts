@@ -134,12 +134,6 @@ const shapes: Record<MixId, (lengths: Lengths) => MixShape> = {
       [[1, 8, "Start"], [2, 40, "Swap hi-hats"], [3, 72, "Swap bass"]],
       { beats: 112, change: 72 },
     ),
-  "one-note-bridge": () =>
-    shape(
-      [part(0, 36), loop(36, 40, 1, "m"), fade(40, 48, "m")],
-      [after],
-      [[2, 36, "Loop one beat"], [3, 40, "Bring in"]],
-    ),
 
   // ---- Punchy ----
   "loop-squeeze": () =>
@@ -190,12 +184,6 @@ const shapes: Record<MixId, (lengths: Lengths) => MixShape> = {
       [[2, 32, "Tease"], [3, 40, "Switch"]],
     ),
   "drop-on-the-four": () => shape([before], [part(39, LENGTH)], [[2, 39, "Cue on beat four"]], { change: 39 }),
-  "echo-fake-out": () =>
-    shape(
-      [part(0, 4), fade(4, 8), part(8, 36), fade(36, 44)],
-      [after],
-      [[2, 4, "Echo"], [3, 8, "Back in"], [4, 40, "Bring in"]],
-    ),
   "stutter-fill": () =>
     shape([part(0, 39), loop(39, 40, 0.5)], [after], [[2, 39, "Roll, then cut"]], { change: 39 }),
   "drum-fill-bridge": () =>
@@ -205,12 +193,6 @@ const shapes: Record<MixId, (lengths: Lengths) => MixShape> = {
       [part(0, 8), part(8, 40, "mh", [0.6, 1])],
       [after],
       [[2, 8, "Noise up"], [3, 40, "Hit the cue"]],
-    ),
-  "filter-wobble": () =>
-    shape(
-      [part(0, 32), ...[32, 34, 36, 38].flatMap((beat) => [part(beat, beat + 1, "lm"), part(beat + 1, beat + 2, "mh")])],
-      [after],
-      [[2, 32, "Wobble"], [3, 40, "Cut"]],
     ),
 
   // ---- Tempo-changing ----

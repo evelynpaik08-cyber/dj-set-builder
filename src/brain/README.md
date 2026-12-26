@@ -9,7 +9,7 @@ Picks the song order and the mixing tips. It only works with songs it's given, s
 | `match.ts` | Compares two songs: tempo, key, shared artists |
 | `shapes.ts` | The three energy shapes |
 | `tips.ts` | The front door for tips. `suggestTips` recommends a mix for each pair of songs, `switchTip` offers a different one, and `updateTips` fills in new pairs after songs move |
-| `mixTypes.ts` | The 45 mix types: when each one fits, and its words |
+| `mixTypes.ts` | The 42 mix types: when each one fits, and its words |
 | `mixShapes.ts` | What each mix type does to the volume and bass, beat by beat, so the screen can draw it |
 | `gear.ts` | What each board can do, so tips only name controls the DJ has |
 | `plainText.ts` | Turns a set into a list to read, until there are screens |
@@ -18,6 +18,6 @@ To reshuffle a set, call `reshuffle` with the ids of its locked songs, and every
 
 Tips stay varied only if the app remembers them. Keep a list of every `mix` a person has been shown, and pass it in as `shown`.
 
-21 of the mix types need a part the app can't hear, such as a drums-only section. They appear only when that part is listed in the song's `parts`.
+20 of the mix types need a part the app can't hear, such as a drums-only section. They appear only when that part is listed in the song's `parts`.
 
 Two songs that blend easily (tempos within 3% and matching keys) get a blend. They get a cut only at a big moment: when the next song is loud, or the energy is clearly rising. Big moves such as a spinback always wait for a big moment. In `mixTypes.ts`, `bigMomentOnly` and `notForEasyPairs` mark which mixes follow this.
