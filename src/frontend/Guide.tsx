@@ -18,7 +18,7 @@ type Props = {
   onUndo?: () => void;
 };
 
-const key = "key flex h-11 w-26 items-center justify-center gap-2 text-[15px] md:h-10 md:text-sm";
+const key = "key flex h-11 w-26 items-center justify-center gap-2 text-[15px] max-md:w-24 max-[22.5rem]:w-19 max-[22.5rem]:gap-1.5 md:h-10 md:text-sm";
 
 export function Guide({ tip, place, songs, rating, onRate, onSwitch, onUndo }: Props) {
   /** A step with song names in their colors, and what to touch or count in bold. */
