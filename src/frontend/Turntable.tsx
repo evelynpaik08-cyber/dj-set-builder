@@ -3,38 +3,48 @@ import { Cover } from "./Cover";
 
 type Props = {
   song: Song;
-  /** What a screen reader calls this side. */
-  label: string;
+  /** Which side this is: the song playing now, or the one coming next. */
+  tag: "Now" | "Next";
   tint: string;
 };
 
-export function Turntable({ song, label, tint }: Props) {
+/**
+ * One deck. On wide screens the name, BPM and key share a strip along the top,
+ * like DJ software. Phones have no room for that, so BPM and key go underneath.
+ */
+export function Turntable({ song, tag, tint }: Props) {
   return (
     <section
-      aria-label={label}
-      className="flex min-w-0 flex-col rounded-[3px] border-[1.5px] bg-black"
-      style={{ borderColor: `color-mix(in oklab, ${tint} 75%, #000)` }}
+      aria-label={`Playing ${tag.toLowerCase()}`}
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] rounded-[3px] border bg-black md:grid-cols-[minmax(0,1fr)_auto] md:grid-rows-[auto_1fr]"
+      style={{ borderColor: tint }}
     >
-      <div className="border-b border-line px-2 py-1.5 md:px-3 md:py-2">
-        <h2 className="truncate text-base leading-5 md:text-xl md:leading-6" style={{ color: tint }}>
-          {song.title}
-        </h2>
-        <p className="truncate text-[13px] leading-4 text-ink-soft md:text-sm md:leading-5">{song.artists.join(", ")}</p>
+      <div className="flex min-w-0 border-b border-line">
+        <p
+          className="grid w-6 shrink-0 place-items-center text-[11px] font-bold tracking-wider text-black uppercase md:w-7 md:text-xs"
+          style={{ backgroundColor: tint }}
+        >
+          <span className="rotate-180 [writing-mode:vertical-rl]">{tag}</span>
+        </p>
+        <div className="min-w-0 px-2 py-1.5">
+          <h2 className="truncate text-[15px] leading-5">{song.title}</h2>
+          <p className="truncate text-[13px] leading-[18px] text-ink-dim">{song.artists.join(", ")}</p>
+        </div>
       </div>
-      <div className="flex flex-1 items-center justify-center py-1">
-        <div className="relative aspect-square w-[min(9.5rem,100%)] shrink-0 bg-[url(/record.webp)] bg-contain md:w-full xl:w-[19rem]">
+      <p className="flex items-baseline justify-between px-2 py-1 font-mono text-[13px] whitespace-nowrap max-md:order-last max-md:border-t max-md:border-line md:flex-col md:items-end md:justify-center md:border-b md:border-line md:py-0">
+        <span className="text-xl leading-6 font-bold">
+          {song.bpm === null ? "?" : Math.round(song.bpm)}
+          <span className="ml-1 text-[11px] font-normal text-ink-dim">BPM</span>
+        </span>
+        <span className="leading-[18px]">{song.key ?? "No key"}</span>
+      </p>
+      <div className="grid place-items-center py-1 md:col-span-2">
+        <div className="relative aspect-square w-[min(9.5rem,100%)] bg-[url(/record.webp)] bg-contain md:w-full xl:w-[20rem]">
           <div className="absolute inset-[32%]">
             <Cover song={song} />
           </div>
         </div>
       </div>
-      <p className="grid grid-cols-[1fr_1fr] divide-x max-md:grid-cols-[auto_1fr] divide-line border-t border-line text-ink">
-        <span className="flex items-baseline gap-1 px-2 py-1 text-[11px] text-ink-dim md:px-3 md:py-1.5 md:text-xs">
-          <span className="text-2xl leading-7 text-ink md:text-[32px] md:leading-9">{song.bpm === null ? "?" : Math.round(song.bpm)}</span>
-          BPM
-        </span>
-        <span className="flex items-center px-2 text-[15px] whitespace-nowrap max-[360px]:text-[13px] md:px-3 md:text-xl">{song.key ?? "No key"}</span>
-      </p>
     </section>
   );
 }
