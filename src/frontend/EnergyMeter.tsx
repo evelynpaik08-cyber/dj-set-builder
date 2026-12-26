@@ -20,7 +20,7 @@ export function EnergyMeter({ songs, spot, tints }: Props) {
     <div
       role="img"
       aria-label={`Energy, song by song, from 1 to 10: ${songs.map((song) => song.energy).join(", ")}`}
-      className={`flex min-w-0 flex-1 ${songs.length > 40 ? "gap-px" : "gap-0.5 md:gap-[3px]"}`}
+      className={`flex min-w-0 flex-1 rounded-[3px] bg-black p-1.5 md:p-2 ${songs.length > 40 ? "gap-px" : "gap-0.5 md:gap-[3px]"}`}
     >
       {songs.map((song, i) => {
         const color = i === spot || i === spot + 1 ? tints[i] : i < spot ? "#6e6e6e" : "#e6e6e6";

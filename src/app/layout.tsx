@@ -1,11 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-// Inter is for words. JetBrains Mono is for BPM and keys: every character is
-// the same width, so the columns line up and nothing jumps when a number changes.
-const inter = Inter({ variable: "--font-inter", subsets: ["latin", "latin-ext"] });
-const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
+// TeX Gyre Heros, a free relative of Helvetica, which is the style of lettering
+// Serato uses. All its digits are the same width, so BPM columns line up.
+const heros = localFont({
+  variable: "--font-heros",
+  src: [
+    { path: "./fonts/heros-regular.woff2", weight: "400" },
+    { path: "./fonts/heros-bold.woff2", weight: "700" },
+  ],
+});
 
 export const metadata: Metadata = {
   title: "Segwave",
@@ -14,14 +19,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  themeColor: "#1e1e1e",
   // Lets the bottom bar reach the edge of phones with rounded screens.
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrains.variable} antialiased`}>
+    <html lang="en" className={`${heros.variable} antialiased`}>
       <body className="font-sans">{children}</body>
     </html>
   );

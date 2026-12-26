@@ -1,23 +1,23 @@
 @import "tailwindcss";
 
-/* Segwave's colors: real black, white and grays. The only other colors on the
-   screen come from the two current songs' album covers (see frontend/tint.ts). */
+/* Segwave's colors: real black panels set in a dark gray frame, like DJ software,
+   with white and gray text. The only other colors on the screen come from the two current songs' album covers (see frontend/tint.ts). */
 @theme {
   /* Where the phone layout ends. Below this, the guide would be too narrow. */
   --breakpoint-md: 56rem;
   --color-ink: #fff;
   --color-ink-soft: #d2d2d2;
   --color-ink-dim: #969696;
-  /* Lines between parts. */
-  --color-line: #262626;
-  --color-line-soft: #171717;
+  /* The frame around the black panels. */
+  --color-frame: #1e1e1e;
+  /* Lines inside panels, and every other row of a list. */
+  --color-line: #2b2b2b;
+  --color-row: #131313;
   /* Buttons: resting, pointed at, and switched on. */
-  --color-key: #0d0d0d;
-  --color-key-high: #1c1c1c;
-  --color-key-on: #2c2c2c;
-  --color-key-edge: #3a3a3a;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --color-key: #050505;
+  --color-key-high: #303030;
+  --color-key-on: #464646;
+  --font-sans: var(--font-heros), "Helvetica Neue", Arial, sans-serif;
 }
 
 :root {
@@ -26,7 +26,7 @@
 }
 
 body {
-  background: #000;
+  background: var(--color-frame);
   color: var(--color-ink);
 }
 

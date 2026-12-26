@@ -8,8 +8,7 @@ function Icon({ children }: { children: ReactNode }) {
       fill="none"
       stroke="currentColor"
       strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      strokeLinejoin="miter"
       aria-hidden="true"
     >
       {children}
@@ -31,12 +30,12 @@ export const SwitchIcon = () => (
 
 export const MoreIcon = () => (
   <Icon>
-    <path d="m7.5 4.5 5.5 5.5-5.5 5.5" />
+    <path d="m6 4 9 6-9 6z" fill="currentColor" stroke="none" />
   </Icon>
 );
 
 export const BackIcon = () => (
   <Icon>
-    <path d="M12.5 4 6.5 10l6 6" />
+    <path d="m14.5 3.5-10 6.5 10 6.5z" fill="currentColor" stroke="none" />
   </Icon>
 );

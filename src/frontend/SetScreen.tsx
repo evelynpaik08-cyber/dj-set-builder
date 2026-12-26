@@ -72,15 +72,15 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
   const [now, next] = [songs[spot], songs[spot + 1]];
   const names = songNames(now, next);
   return (
-    <div className="pb-24 md:flex md:h-dvh md:flex-col md:pb-0">
-      <header className="flex h-12 shrink-0 items-center gap-5 border-b border-line px-4 text-[13px] text-ink-dim md:px-5 lg:px-6">
+    <div className="pb-24 md:flex md:h-dvh md:flex-col md:px-2 md:pb-2">
+      <header className="flex h-12 shrink-0 items-center gap-5 px-3 text-[13px] text-ink-dim md:px-1.5">
         <h1 className="text-ink">
           <Logo />
         </h1>
         <p className="truncate max-sm:hidden">{name}</p>
         <p className="ml-auto whitespace-nowrap">
           Transition{" "}
-          <span className="font-mono text-ink">
+          <span className="text-ink">
             {spot + 1} of {last + 1}
           </span>
         </p>
@@ -88,10 +88,10 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
 
       <main
         {...swipe}
-        className="grid shrink-0 touch-pan-y grid-cols-2 border-b border-line md:min-h-[25rem] md:grid-cols-[15.5rem_minmax(0,1fr)_15.5rem] lg:min-h-[27.5rem] xl:grid-cols-[20rem_minmax(0,1fr)_20rem]"
+        className="grid shrink-0 touch-pan-y grid-cols-2 gap-1.5 px-1.5 md:min-h-[25rem] md:gap-2 md:px-0 md:grid-cols-[15.5rem_minmax(0,1fr)_15.5rem] lg:min-h-[27.5rem] xl:grid-cols-[20rem_minmax(0,1fr)_20rem]"
       >
         <Turntable song={now} label="Playing now" tint={tints[spot]} />
-        <div className="col-span-2 row-start-2 flex border-t border-line md:col-span-1 md:col-start-2 md:row-start-1 md:border-x md:border-t-0">
+        <div className="col-span-2 row-start-2 flex min-w-0 md:col-span-1 md:col-start-2 md:row-start-1">
           <Guide
             tip={tips[spot]}
             songs={[
@@ -107,15 +107,15 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
       </main>
 
       {/* On phones this stays at the bottom of the screen, within reach of a thumb. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 flex shrink-0 items-center gap-4 border-t border-line bg-black px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:gap-9 md:border-t-0 md:border-b md:px-5 md:py-3.5 lg:px-6">
+      <div className="fixed inset-x-0 bottom-0 z-20 flex shrink-0 items-stretch gap-2 border-t border-black bg-frame px-1.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:static md:border-t-0 md:px-0 md:py-2">
         <EnergyMeter songs={songs} spot={spot} tints={tints} />
-        <div className="flex gap-2">
+        <div className="flex gap-1.5 md:gap-2">
           <button
             type="button"
             aria-label="Back to the last transition"
             disabled={spot === 0}
             onClick={() => move(-1)}
-            className="grid size-11 cursor-pointer place-items-center rounded border border-key-edge bg-key text-ink-soft transition-colors duration-150 hover:bg-key-high active:bg-key-on disabled:cursor-default disabled:opacity-35 disabled:hover:bg-key"
+            className="grid w-12 cursor-pointer place-items-center rounded-[3px] bg-key text-ink transition-colors duration-150 hover:bg-key-high active:bg-key-on disabled:cursor-default disabled:text-[#555] disabled:hover:bg-key md:w-14"
           >
             <BackIcon />
           </button>
@@ -123,14 +123,14 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
             type="button"
             disabled={spot === last}
             onClick={() => move(1)}
-            className="h-11 w-21 cursor-pointer rounded bg-white text-base font-semibold text-black transition-colors duration-150 hover:bg-[#dedede] active:bg-[#bdbdbd] disabled:cursor-default disabled:bg-key-on disabled:text-ink-dim md:w-28 md:text-[15px]"
+            className="w-22 cursor-pointer rounded-[3px] border-[1.5px] border-ink bg-key text-base tracking-wider text-ink uppercase transition-colors duration-150 hover:bg-key-high active:bg-ink active:text-black disabled:cursor-default disabled:border-transparent disabled:bg-key disabled:text-[#555] md:w-34"
           >
             Load
           </button>
         </div>
       </div>
 
-      <div ref={list} className="relative md:min-h-48 md:flex-1 md:overflow-y-auto">
+      <div ref={list} className="relative mx-1.5 mt-1.5 bg-black md:mx-0 md:mt-0 md:min-h-48 md:flex-1 md:overflow-y-auto">
         <SongList songs={songs} spot={spot} tints={tints} />
       </div>
     </div>
