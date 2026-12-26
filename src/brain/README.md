@@ -10,6 +10,7 @@ Picks the song order and the mixing tips. It only works with songs it's given, s
 | `shapes.ts` | The three energy shapes |
 | `tips.ts` | The front door for tips. `suggestTips` recommends a mix for each pair of songs, and `switchTip` offers a different one |
 | `mixTypes.ts` | The 45 mix types: when each one fits, and its words |
+| `mixShapes.ts` | What each mix type does to the volume and bass, beat by beat, so the screen can draw it |
 | `gear.ts` | What each board can do, so tips only name controls the DJ has |
 | `plainText.ts` | Turns a set into a list to read, until there are screens |
 

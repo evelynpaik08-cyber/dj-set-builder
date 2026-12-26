@@ -1,30 +1,173 @@
 @import "tailwindcss";
 
-/* Segwave's colors. Change one here and it changes everywhere.
-   These are a starting point; the full DJ gear look comes with the real screens. */
+/* Segwave's colors: white and gray text straight on real black, with no boxes
+   around things. The only other colors on the screen come from the two current songs' album covers (see frontend/tint.ts). */
 @theme {
-  --color-deck: #111315;
-  --color-ink: #eceef0;
-  --color-ink-soft: #a3a9b0;
-  --color-accent: #ffa630;
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  /* Where the phone layout ends. Below this, the guide would be too narrow. */
+  --breakpoint-md: 56rem;
+  --color-ink: #fff;
+  --color-ink-soft: #d2d2d2;
+  --color-ink-dim: #969696;
+  --color-panel: #141414;
+  /* Buttons: resting, pointed at, and pressed. */
+  --color-key: #262626;
+  --color-key-high: #333;
+  --color-key-on: #1c1c1c;
+  /* Starts fast and settles softly. */
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  /* A record being cued: it turns, then settles. --from is where it starts. */
+  --animate-cue: cue 650ms var(--ease-settle);
+  --animate-swap: swap 180ms ease-out;
+  /* A new song name arrives from the side the set is moving from. */
+  --animate-arrive: arrive 350ms var(--ease-settle);
+  --font-sans: var(--font-heros), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
 :root {
   color-scheme: dark;
+  scrollbar-color: #444 transparent;
 }
 
 body {
-  background: var(--color-deck);
+  background: #000;
   color: var(--color-ink);
 }
 
 ::selection {
-  background: var(--color-accent);
-  color: var(--color-deck);
+  background: #fff;
+  color: #000;
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+/* In the base layer, so a single button can still draw its own outline. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+}
+
+/* Told to the browser as colors, so it can blend from one to the next. */
+@property --now {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+
+@property --next {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+
+/* The two current songs' colors, which blend into the next ones on Load. */
+.stage {
+  --deck-height: clamp(21rem, 100dvh - 31.25rem, 25rem);
+  /* One row of beats. Shorter on short screens, so the songs below stay in view. */
+  --row: clamp(2.25rem, 100dvh - 47rem, 3.375rem);
+  overflow-x: clip;
+  transition:
+    --now 450ms var(--ease-settle),
+    --next 450ms var(--ease-settle);
+}
+
+/* In rows of beats, the bass has its song's color, with the rest paler in front of
+   it. Where the bass is off, the lines are darker. */
+.beat-bass {
+  stroke: var(--deck);
+}
+
+.beat-rest {
+  stroke: color-mix(in oklab, var(--deck) 62%, #fff);
+}
+
+.beat-thin {
+  stroke: color-mix(in oklab, var(--deck) 68%, #000);
+}
+
+/* A guide too long for a short screen fades out at the bottom, to show there is more. */
+@utility fade-end {
+  padding-bottom: 1rem;
+  mask-image: linear-gradient(to top, transparent, #000 1.5rem);
+}
+
+@keyframes cue {
+  from {
+    rotate: var(--from);
+  }
+}
+
+@keyframes swap {
+  from {
+    opacity: 0.5;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0.5;
+    translate: var(--from);
+  }
+}
+
+/* Every button: flat, and a shade lighter when pointed at. */
+@utility key {
+  @apply cursor-pointer bg-key text-ink transition-[background-color,color,scale] duration-150;
+
+  &:hover {
+    @apply bg-key-high;
+  }
+  &:active {
+    @apply scale-97 bg-key-on;
+  }
+  &:disabled {
+    scale: 1;
+    @apply cursor-default bg-panel text-[#5c5c5c];
+  }
+}
+
+/* One song's column in the energy bar. The lights are cut out of a solid block,
+   so heights always land on a whole light. */
+.meter {
+  --step: 8px;
+  --bar: 80px;
+  height: var(--bar);
+  mask-image: repeating-linear-gradient(to top, #000 0 calc(var(--step) - 2px), transparent 0 var(--step));
+}
+
+.meter-lit {
+  height: calc(var(--energy) * var(--bar));
+  height: round(nearest, calc(var(--energy) * var(--bar)), var(--step));
+}
+
+/* Short screens, such as small laptops: the energy bar gives its space to the guide. */
+@media (width >= 56rem) and (height < 55rem) {
+  .stage {
+    --deck-height: clamp(22.5rem, 100dvh - 25rem, 25rem);
+  }
+
+  .meter {
+    --step: 5px;
+    --bar: 50px;
+  }
+}
+
+@media (width < 56rem) {
+  .stage {
+    --row: 2.375rem;
+  }
+
+  .meter {
+    --step: 5.5px;
+    --bar: 55px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

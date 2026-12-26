@@ -1,6 +1,7 @@
 import type { Song, SongPart } from "@/shared/song";
 import type { Gear } from "./gear";
 import { bpmGap, keyMove, shiftToFit, tempoMatch, type KeyMove, type TempoMatch } from "./match";
+import { mixShape, type MixShape } from "./mixShapes";
 import { MIX_IDS, MIX_TYPES, type Blanks, type EnergyMove, type MixId, type MixType } from "./mixTypes";
 
 // Recommends how to mix each song into the next.
@@ -35,6 +36,8 @@ export type Tip = {
   /** Why this mix suits these two songs. */
   why: string;
   steps: string[];
+  /** What the mix does to both songs, for drawing it. */
+  shape: MixShape;
 };
 
 export type TipOptions = {
@@ -164,14 +167,20 @@ export function shortTitle(title: string): string {
   return short || title;
 }
 
+/** What tips call the two songs: short titles, unless both would look the same. */
+export function songNames(a: Song, b: Song): [string, string] {
+  let [aName, bName] = [shortTitle(a.title), shortTitle(b.title)];
+  if (aName === bName) [aName, bName] = [a.title, b.title];
+  if (aName === bName) [aName, bName] = [`${aName} (first)`, `${bName} (second)`];
+  return [aName, bName];
+}
+
 const bpmText = (bpm: number | null) => (bpm === null ? "?" : String(Math.round(bpm)));
 
 function blanksFor({ a, b, key, shift, energy, tempo }: Pair, type: MixType, gear: Gear): Blanks {
   const { controls, software, beatFx, filterKnob, smartCfx } = gear;
   const rekordbox = software === "rekordbox";
-  let [aName, bName] = [shortTitle(a.title), shortTitle(b.title)];
-  if (aName === bName) [aName, bName] = [a.title, b.title];
-  if (aName === bName) [aName, bName] = [`${aName} (first)`, `${bName} (second)`];
+  const [aName, bName] = songNames(a, b);
 
   // In double time, the current song lines up with twice or half the next song's BPM.
   const doubled = tempo === "double" || tempo === "medium-double";
@@ -298,6 +307,7 @@ function writeTip(id: MixId, pair: Pair, { gear, shown = [] }: TipOptions): Tip 
     line: write(type.lines(blanks)[timesShown % 3]),
     why: write(reason(pair, type, blanks)),
     steps: steps.map(write),
+    shape: mixShape(id, blanks),
   };
 }
 
@@ -350,16 +360,21 @@ export function suggestTips(songs: Song[], { gear, shown = [] }: TipOptions): Ti
 
 /**
  * For the Switch button: another way to mix the same two songs. After a creative
- * mix it always offers a safe one. After a safe one it offers whichever fitting
- * mix the person has gone longest without seeing. Add each result to `shown`, and
- * tapping again goes through all the mixes that fit.
+ * mix it offers a safe one first. After a safe one it offers whichever fitting mix
+ * the person has gone longest without seeing. Add each result to `shown`, and pass
+ * the mixes already `tried` on these two songs, so nothing comes back until every
+ * mix that fits has had a turn.
  */
-export function switchTip(a: Song, b: Song, current: MixId, options: TipOptions): Tip {
+export function switchTip(a: Song, b: Song, current: MixId, options: TipOptions, tried: MixId[] = []): Tip {
   const pair = compare(a, b);
   const others = fittingMixes(pair, options.gear).filter((id) => id !== current);
-  const safe = others.filter((id) => MIX_TYPES[id].kind === "safe");
-  const mixes = MIX_TYPES[current].kind === "creative" ? safe : others;
   // Nothing else fits, so keep the mix that's there.
-  if (mixes.length === 0) return writeTip(current, pair, options);
+  if (others.length === 0) return writeTip(current, pair, options);
+  const untried = others.filter((id) => !tried.includes(id));
+  const safe = untried.filter((id) => MIX_TYPES[id].kind === "safe");
+  const mixes =
+    MIX_TYPES[current].kind === "creative" && safe.length ? safe
+    : untried.length ? untried
+    : others;
   return writeTip(leastRecent(mixes, pair, options.shown ?? []), pair, options);
 }
