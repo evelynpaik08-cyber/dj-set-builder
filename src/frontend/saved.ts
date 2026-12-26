@@ -15,6 +15,8 @@ export type Playlist = {
   address?: string;
   /** What to call a playlist that has no page. */
   name?: string;
+  /** True for a list that someone started by picking songs one by one. */
+  byHand?: boolean;
   notice?: string;
 };
 

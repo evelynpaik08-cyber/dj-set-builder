@@ -29,6 +29,8 @@ type Props = {
   address?: string;
   /** What to call it when it has no page. */
   name?: string;
+  /** True when the songs were picked one by one. */
+  byHand?: boolean;
   songs: Song[];
   /** Something people should know about the playlist, such as songs that were left out. */
   notice?: string;
@@ -56,7 +58,7 @@ function songCount(usable: Song[], minutes: number, mustPlays: number): number {
 }
 
 /** Between loading a playlist and seeing the set: must-plays, length and energy shape. */
-export function SetupScreen({ address, name, songs, notice, wishes, onChange, onAdd, onRemove, onEdit, onMake, onChangePlaylist, onBackToSet }: Props) {
+export function SetupScreen({ address, name, byHand, songs, notice, wishes, onChange, onAdd, onRemove, onEdit, onMake, onChangePlaylist, onBackToSet }: Props) {
   const { mustPlays, minutes, shape } = wishes;
   const heading = useRef<HTMLHeadingElement>(null);
   const [startsEmpty] = useState(songs.length === 0);
@@ -81,7 +83,7 @@ export function SetupScreen({ address, name, songs, notice, wishes, onChange, on
           <>
             {address ? <SpotifyLink href={address} short>Open Spotify</SpotifyLink> : <p className="truncate max-md:hidden">{name}</p>}
             <HeaderButton onClick={onChangePlaylist}>
-              Change<span className="max-md:sr-only"> playlist</span>
+              {byHand ? "Load playlist" : <>Change<span className="max-md:sr-only"> playlist</span></>}
             </HeaderButton>
             {onBackToSet && (
               <HeaderButton onClick={onBackToSet}>
@@ -176,6 +178,7 @@ export function SetupScreen({ address, name, songs, notice, wishes, onChange, on
             onChange({ ...wishes, mustPlays: mustPlays.includes(id) ? mustPlays.filter((other) => other !== id) : [...mustPlays, id] })
           }
           onAdd={onAdd}
+          onUsePlaylist={byHand ? onChangePlaylist : undefined}
           onRemove={onRemove}
           onEdit={onEdit}
         />
@@ -189,12 +192,14 @@ type PickListProps = {
   picked: string[];
   onPick: (id: string) => void;
   onAdd: (song: Song) => void;
+  /** Missing when the songs already come from a playlist. */
+  onUsePlaylist: (() => void) | undefined;
   onRemove: (id: string) => void;
   onEdit: (id: string, details: SongDetails) => void;
 };
 
 /** The whole playlist, with a tick box for each must-play. */
-function PickList({ songs, picked, onPick, onAdd, onRemove, onEdit }: PickListProps) {
+function PickList({ songs, picked, onPick, onAdd, onUsePlaylist, onRemove, onEdit }: PickListProps) {
   const [editing, setEditing] = useState<string>();
   // With no songs yet, adding one is the only thing to do.
   const [adding, setAdding] = useState(songs.length === 0);
@@ -238,6 +243,7 @@ function PickList({ songs, picked, onPick, onAdd, onRemove, onEdit }: PickListPr
       </div>
       {adding && (
         <AddSong
+          onUsePlaylist={onUsePlaylist}
           inList={songs.map((song) => song.id)}
           onAdd={(song) => {
             onAdd(song);

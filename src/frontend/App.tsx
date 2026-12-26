@@ -74,6 +74,17 @@ function Screens() {
       wishes: { ...wishes, mustPlays: [] },
     });
 
+  /** Switching from picking songs one by one to a playlist keeps the songs picked so far. */
+  const openPlaylist = (loaded: Playlist) => {
+    if (!playlist?.byHand) return open(loaded);
+    const inPlaylist = new Set(loaded.songs.map((song) => song.id));
+    const picked = playlist.songs.filter((song) => !inPlaylist.has(song.id));
+    change({
+      screen: "setup",
+      playlist: { ...loaded, songs: applyEdits(rankEnergy([...picked, ...loaded.songs]), edits) },
+    });
+  };
+
   const edit = (id: string, details: SongDetails) => {
     const song = [...(playlist?.songs ?? []), ...(progress.current?.songs ?? [])].find((song) => song.id === id);
     change({
@@ -129,9 +140,9 @@ function Screens() {
     <>
       {screen === "load" && (
         <LoadScreen
-          onLoad={(loaded, link) => open({ songs: loaded.songs, address: playlistAddress(link), notice: noticeFor(loaded) })}
+          onLoad={(loaded, link) => openPlaylist({ songs: loaded.songs, address: playlistAddress(link), notice: noticeFor(loaded) })}
           onSample={() => open(SAMPLE)}
-          onSearch={() => open({ name: "Your songs", songs: [] })}
+          onSearch={() => (playlist?.byHand ? change({ screen: "setup" }) : open({ name: "Your songs", byHand: true, songs: [] }))}
           onBack={playlist && (() => change({ screen: "setup" }))}
         />
       )}

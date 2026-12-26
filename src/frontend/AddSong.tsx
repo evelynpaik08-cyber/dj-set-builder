@@ -8,6 +8,8 @@ type Props = {
   /** The ids of the songs already in the list. */
   inList: string[];
   onAdd: (song: Song) => void;
+  /** Goes to loading a playlist instead. Missing when there already is one. */
+  onUsePlaylist: (() => void) | undefined;
   onClose: () => void;
 };
 
@@ -21,7 +23,7 @@ const link =
   "cursor-pointer py-2.5 text-ink underline decoration-white/40 underline-offset-4 transition-colors duration-150 hover:decoration-ink md:py-1.5";
 
 /** Opens above the list: search for a song, or type in one that Spotify doesn't have. */
-export function AddSong({ inList, onAdd, onClose }: Props) {
+export function AddSong({ inList, onAdd, onUsePlaylist, onClose }: Props) {
   const [words, setWords] = useState("");
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<Song[]>();
@@ -182,6 +184,11 @@ export function AddSong({ inList, onAdd, onClose }: Props) {
             >
               Not on Spotify? Type it in
             </button>
+            {onUsePlaylist && (
+              <button type="button" onClick={onUsePlaylist} className={link}>
+                Use a Spotify playlist instead
+              </button>
+            )}
           </p>
         </>
       )}
