@@ -7,6 +7,7 @@ import type { Song } from "@/shared/song";
 import { EnergyMeter } from "./EnergyMeter";
 import { Guide, type Rating } from "./Guide";
 import { BackIcon } from "./icons";
+import { Logo } from "./Logo";
 import { SongList } from "./SongList";
 import { Turntable } from "./Turntable";
 import { useSwipe } from "./useSwipe";
@@ -72,8 +73,10 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
   const names = songNames(now, next);
   return (
     <div className="pb-24 md:flex md:h-dvh md:flex-col md:pb-0">
-      <header className="flex h-11 shrink-0 items-center gap-5 border-b border-line px-4 text-[13px] text-ink-dim md:px-5 lg:px-6">
-        <h1 className="text-[17px] font-bold tracking-tight text-ink">Segwave</h1>
+      <header className="flex h-12 shrink-0 items-center gap-5 border-b border-line px-4 text-[13px] text-ink-dim md:px-5 lg:px-6">
+        <h1 className="text-ink">
+          <Logo />
+        </h1>
         <p className="truncate max-sm:hidden">{name}</p>
         <p className="ml-auto whitespace-nowrap">
           Transition{" "}

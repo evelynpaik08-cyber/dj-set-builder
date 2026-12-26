@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { splitNames } from "./splitNames";
+import { KEY_WORDS, splitNames } from "./splitNames";
 
 const marked = (text: string, names: string[]) =>
   splitNames(text, names).map(({ text: part, name }) => (name === null ? part : `[${name}:${part}]`)).join("");
@@ -18,4 +18,9 @@ test("picks the longer name when one song's name starts with the other's", () =>
 
 test("skips names inside other words", () => {
   expect(marked("One phone, Ones and One", ["One", "x"])).toBe("[0:One] phone, Ones and [0:One]");
+});
+
+test("finds the controls and counts to show in bold", () => {
+  const bold = "Loop 16 beats, then turn the low EQ knob left and hit the hot cue.".split(KEY_WORDS).filter((_, i) => i % 2);
+  expect(bold).toEqual(["16 beats", "low EQ knob", "hot cue"]);
 });

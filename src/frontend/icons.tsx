@@ -29,6 +29,12 @@ export const SwitchIcon = () => (
   </Icon>
 );
 
+export const MoreIcon = () => (
+  <Icon>
+    <path d="m7.5 4.5 5.5 5.5-5.5 5.5" />
+  </Icon>
+);
+
 export const BackIcon = () => (
   <Icon>
     <path d="M12.5 4 6.5 10l6 6" />

@@ -6,6 +6,10 @@ export type Piece = {
 
 const LETTER = /[\p{L}\p{N}]/u;
 
+/** Controls and counts: the words someone looks for when they glance at a step mid-mix. */
+export const KEY_WORDS =
+  /\b((?:(?:low|mid|high) EQ(?: knobs?)?|hot cues?|crossfader|jog wheel|tempo slider|[\d/]+[- ](?:beats?|bars?))\b)/i;
+
 /** Cuts a sentence around song names, so each name can have its song's color. */
 export function splitNames(text: string, names: string[]): Piece[] {
   // Longest first, so "Heat Map (my edit)" isn't mistaken for "Heat Map".
