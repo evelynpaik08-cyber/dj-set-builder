@@ -1,15 +1,20 @@
 # Brain
 
-Picks the song order and, later, the mixing tips. It only works with songs it's given, so it can be checked with Vitest without the internet.
+Picks the song order and the mixing tips. It only works with songs it's given, so it can be checked with Vitest without the internet.
 
 | File | What it does |
 | --- | --- |
 | `order.ts` | The front door. `suggestOrder` builds a set, and `swapOptions` finds better songs for one spot |
 | `score.ts` | Gives a whole set penalty points. Change the numbers here to change what the order cares about |
-| `match.ts` | Compares two songs: BPM gap, key match, shared artists |
+| `match.ts` | Compares two songs: tempo, key, shared artists |
 | `shapes.ts` | The three energy shapes |
+| `tips.ts` | The front door for tips. `suggestTips` recommends a mix for each pair of songs, and `switchTip` offers a different one |
+| `mixTypes.ts` | The 45 mix types: when each one fits, and its words |
+| `gear.ts` | What each board can do, so tips only name controls the DJ has |
 | `plainText.ts` | Turns a set into a list to read, until there are screens |
 
 To reshuffle, call `suggestOrder` again with the sets already shown in `alreadyShown`.
 
-Still to come: the mixing tips.
+Tips stay varied only if the app remembers them. Keep a list of every `mix` a person has been shown, and pass it in as `shown`.
+
+21 of the mix types need a part the app can't hear, such as a drums-only section. They appear only when that part is listed in the song's `parts`.

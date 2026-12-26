@@ -1,6 +1,7 @@
 import type { Song } from "@/shared/song";
 import { bpmGap, camelot, keyMatch } from "./match";
 import type { SuggestedSet } from "./order";
+import type { Tip } from "./tips";
 
 const KEY_WORDS = { fits: "keys fit", close: "keys are close", clashes: "KEYS CLASH" };
 
@@ -13,8 +14,17 @@ function between(a: Song, b: Song): string {
   ].join(", ");
 }
 
-/** A suggested set to read and judge, before there are screens. */
-export function setAsPlainText({ songs, minutes, tooFarAfter }: SuggestedSet): string {
+const tipLines = ({ name, kind, line, why, steps }: Tip) => [
+  "",
+  `      ${name.toUpperCase()} (${kind})`,
+  `      ${line}`,
+  `      Why: ${why}`,
+  ...steps.map((step, i) => `        ${i + 1}) ${step}`),
+  "",
+];
+
+/** A suggested set and how to mix it, to read and judge before there are screens. */
+export function setAsPlainText({ songs, minutes, tooFarAfter }: SuggestedSet, tips: Tip[]): string {
   const lines = songs.flatMap((song, i) => {
     const facts = [
       song.bpm === null ? "BPM ?" : `${song.bpm} BPM`,
@@ -27,6 +37,7 @@ export function setAsPlainText({ songs, minutes, tooFarAfter }: SuggestedSet): s
       `   ${facts.join(" | ")}`,
       ...(next ? [`      ↓ ${between(song, next)}`] : []),
       ...(tooFarAfter.includes(i) ? ["      ↓ Too far apart in BPM, and no song fits in between."] : []),
+      ...(tips[i] ? tipLines(tips[i]) : []),
     ];
   });
   return [`${songs.length} songs, about ${Math.round(minutes)} minutes.`, "", ...lines, ""].join("\n");

@@ -1,12 +1,15 @@
 import type { NextRequest } from "next/server";
 import { Problem } from "@/backend/errors";
 import { getPlaylistSongs } from "@/backend/songData";
+import { BOARDS, gearFor, isBoard, otherGear } from "@/brain/gear";
+import type { MixId } from "@/brain/mixTypes";
 import { DEFAULT_MINUTES, suggestOrder } from "@/brain/order";
 import { setAsPlainText } from "@/brain/plainText";
 import { isShape } from "@/brain/shapes";
+import { suggestTips } from "@/brain/tips";
 import { testPlaylist } from "@/shared/testPlaylist";
 
-// A page for judging the suggested order by eye, until there are screens.
+// A page for judging the suggested order and mixing tips by eye, until there are screens.
 // The screens will call the brain directly, so delete this once they work.
 
 const MAX_MINUTES = 180;
@@ -29,6 +32,12 @@ export async function GET(request: NextRequest) {
   const minutes = numberFrom(searchParams.get("minutes"), DEFAULT_MINUTES, 5, MAX_MINUTES);
   const shuffles = Math.floor(numberFrom(searchParams.get("shuffle"), 0, 0, MAX_SHUFFLES));
 
+  const board = searchParams.get("board") ?? "ddj-flx4";
+  if (board !== "other" && !isBoard(board)) {
+    return reply(`Pick a board: ${[...Object.keys(BOARDS), "other"].join(", ")}.\n`, 400);
+  }
+  const gear = board === "other" ? otherGear() : gearFor(board);
+
   const link = searchParams.get("link");
   let songs = testPlaylist;
   if (link) {
@@ -50,11 +59,16 @@ export async function GET(request: NextRequest) {
     mustPlays.push(song.id);
   }
 
+  // Earlier shuffles count as already shown, so their songs and tips aren't repeated.
   const alreadyShown: string[][] = [];
+  const shown: MixId[] = [];
   let set = suggestOrder({ songs, shape, minutes, mustPlays });
+  let tips = suggestTips(set.songs, { gear });
   for (let i = 0; i < shuffles; i++) {
     alreadyShown.push(set.songs.map((song) => song.id));
+    shown.push(...tips.map((tip) => tip.mix));
     set = suggestOrder({ songs, shape, minutes, mustPlays, alreadyShown });
+    tips = suggestTips(set.songs, { gear, shown });
   }
-  return reply(setAsPlainText(set));
+  return reply(setAsPlainText(set, tips));
 }

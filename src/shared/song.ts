@@ -10,8 +10,28 @@ export type Note = (typeof NOTES)[number];
 /** A musical key written the way people say it, such as "F# minor". */
 export type Key = `${Note} ${"major" | "minor"}`;
 
-/** A part of the song that some creative mixes need. People tick these themselves. */
-export type SongPart = "drums-only" | "breakdown";
+/**
+ * A part of the song that some creative mixes need. The app can't hear songs, so
+ * a part counts only when the person ticks it or another source shows it's there.
+ */
+export type SongPart =
+  | "drums-only"
+  /** A quiet section with few or no drums. */
+  | "breakdown"
+  | "build-up"
+  /** A short, clear vocal line. */
+  | "hook"
+  /** The song starts softly, with no drums. */
+  | "quiet-intro"
+  /** The song starts with only drums. */
+  | "drum-intro"
+  /** The ending has a groove but no vocals. */
+  | "vocal-free-outro"
+  | "drum-fill"
+  /** The vocal starts just before the first beat of a phrase. */
+  | "early-vocal"
+  /** One note or chord that stands on its own. */
+  | "clean-note";
 
 /** How a song sounds, each from 0 to 1. The brain uses it to keep similar songs close. */
 export type Sound = {
