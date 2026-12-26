@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { NOTES } from "@/shared/song";
-import { bpmGap, camelot, keyMatch } from "./match";
+import { bpmGap, feltBpm, camelot, keyMatch } from "./match";
 
 describe("bpmGap", () => {
   test("measures the gap in percent, the same both ways", () => {
@@ -47,5 +47,17 @@ describe("keyMatch", () => {
 
   test("clashes for far-apart keys", () => {
     expect(keyMatch("C major", "F# major")).toBe("clashes");
+  });
+});
+
+describe("feltBpm", () => {
+  test("halves or doubles the next song's BPM when that's what makes them match", () => {
+    expect(feltBpm(90, 172)).toBe(86);
+    expect(feltBpm(150, 75)).toBe(150);
+  });
+
+  test("is null when the songs match as they are, or not at all", () => {
+    expect(feltBpm(90, 92)).toBeNull();
+    expect(feltBpm(90, 125)).toBeNull();
   });
 });

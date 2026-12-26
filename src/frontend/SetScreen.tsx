@@ -1,6 +1,7 @@
 import { arrayMove } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { otherGear } from "@/brain/gear";
+import { feltBpm } from "@/brain/match";
 import { reshuffle } from "@/brain/order";
 import type { Shape } from "@/brain/shapes";
 import { editTips, pairId, songNames, switchTip, updateTips } from "@/brain/tips";
@@ -198,7 +199,7 @@ export function SetScreen({ address, shape, start, onProgress, onNewSet, onEdit 
         }
         beats={<BeatRows shape={tip.shape} songs={[now.id, next.id]} />}
         now={<Turntable song={now} tag="Now" tint={tints[spot]} turn={turn} />}
-        next={<Turntable song={next} tag="Next" tint={tints[spot + 1]} turn={turn} />}
+        next={<Turntable song={next} tag="Next" feltBpm={now.bpm && next.bpm && feltBpm(now.bpm, next.bpm)} tint={tints[spot + 1]} turn={turn} />}
         tints={[tints[spot], tints[spot + 1]]}
         decks={swipe}
       >
