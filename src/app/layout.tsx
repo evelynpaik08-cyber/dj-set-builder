@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1e1e1e",
+  themeColor: "#000000",
   // Lets the bottom bar reach the edge of phones with rounded screens.
   viewportFit: "cover",
 };

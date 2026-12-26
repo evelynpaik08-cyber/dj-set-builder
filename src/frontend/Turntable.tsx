@@ -8,43 +8,32 @@ type Props = {
   tint: string;
 };
 
-/**
- * One deck. On wide screens the name, BPM and key share a strip along the top,
- * like DJ software. Phones have no room for that, so BPM and key go underneath.
- */
+/** One deck: a record lying straight on the stage, with its details around it. */
 export function Turntable({ song, tag, tint }: Props) {
   return (
-    <section
-      aria-label={`Playing ${tag.toLowerCase()}`}
-      className="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] rounded-[3px] border bg-black md:grid-cols-[minmax(0,1fr)_auto] md:grid-rows-[auto_1fr]"
-      style={{ borderColor: tint }}
-    >
-      <div className="flex min-w-0 border-b border-line">
-        <p
-          className="grid w-6 shrink-0 place-items-center text-[11px] font-bold tracking-wider text-black uppercase md:w-7 md:text-xs"
-          style={{ backgroundColor: tint }}
-        >
-          <span className="rotate-180 [writing-mode:vertical-rl]">{tag}</span>
-        </p>
-        <div className="min-w-0 px-2 py-1.5">
-          <h2 className="truncate text-[15px] leading-5">{song.title}</h2>
-          <p className="truncate text-[13px] leading-[18px] text-ink-dim">{song.artists.join(", ")}</p>
-        </div>
+    <section aria-label={`Playing ${tag.toLowerCase()}`} className="flex min-w-0 flex-col">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="truncate text-base leading-5 font-bold md:text-xl md:leading-7">{song.title}</h2>
+        <p className="text-[13px] text-white/70 max-md:hidden">{tag}</p>
       </div>
-      <p className="flex items-baseline justify-between px-2 py-1 font-mono text-[13px] whitespace-nowrap max-md:order-last max-md:border-t max-md:border-line md:flex-col md:items-end md:justify-center md:border-b md:border-line md:py-0">
-        <span className="text-xl leading-6 font-bold">
-          {song.bpm === null ? "?" : Math.round(song.bpm)}
-          <span className="ml-1 text-[11px] font-normal text-ink-dim">BPM</span>
-        </span>
-        <span className="leading-[18px]">{song.key ?? "No key"}</span>
-      </p>
-      <div className="grid place-items-center py-1 md:col-span-2">
-        <div className="relative aspect-square w-[min(9.5rem,100%)] bg-[url(/record.webp)] bg-contain md:w-full xl:w-[20rem]">
+      <p className="truncate text-[13px] leading-5 text-white/70 md:text-[15px]">{song.artists.join(", ")}</p>
+      <div className="grid flex-1 place-items-center py-2">
+        {/* The picture has a soft shadow around the record, so it reaches a little past the text. */}
+        <div className="relative -mx-2 aspect-square w-[min(11rem,100%+1rem)] bg-[url(/record.webp)] bg-contain md:-mx-3 md:w-[calc(100%+1.5rem)]">
           <div className="absolute inset-[32%]">
             <Cover song={song} />
           </div>
         </div>
       </div>
+      <p className="flex items-baseline justify-between font-mono whitespace-nowrap">
+        <span className="text-2xl leading-7 font-bold md:text-4xl md:leading-10">
+          {song.bpm === null ? "?" : Math.round(song.bpm)}
+          <span className="ml-1.5 text-[11px] font-normal text-white/70 md:text-[13px]">BPM</span>
+        </span>
+        <span className="text-[13px] md:text-lg" style={{ color: tint }}>
+          {song.key ?? "No key"}
+        </span>
+      </p>
     </section>
   );
 }

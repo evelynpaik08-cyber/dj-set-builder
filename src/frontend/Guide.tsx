@@ -16,7 +16,7 @@ type Props = {
   onSwitch: () => void;
 };
 
-const key = "key flex h-11 w-26 items-center justify-center gap-2 text-[13px] md:h-8 md:text-xs";
+const key = "key flex h-11 w-26 items-center justify-center gap-2 text-[15px] md:h-10 md:text-sm";
 
 export function Guide({ tip, place, songs, rating, onRate, onSwitch }: Props) {
   /** A step with song names in their colors, and what to touch or count in bold. */
@@ -41,51 +41,52 @@ export function Guide({ tip, place, songs, rating, onRate, onSwitch }: Props) {
     );
 
   return (
-    <section aria-label="Transition" className="flex min-w-0 flex-1 flex-col rounded-[3px] border border-line bg-black">
-      <div aria-live="polite" className="flex flex-1 flex-col">
-        <div className="raised flex items-center justify-between gap-3 border-b border-black px-3 py-1.5">
-          <h2 className="text-[17px] leading-6 font-bold">{tip.name}</h2>
-          <p className="font-mono text-[13px] text-ink-soft">
+    <section aria-label="Transition" className="flex min-w-0 flex-1 flex-col">
+      <div aria-live="polite" className="flex-1">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="text-[26px] leading-8 font-bold tracking-tight text-balance md:text-4xl md:leading-11">{tip.name}</h2>
+          <p className="font-mono text-[13px] text-ink-dim">
             <span className="sr-only">Transition </span>
             {place}
           </p>
         </div>
-        {/* The tip's one-line summary is left out, because it says the same thing as the steps.
-            Rows share the panel's height, so short guides don't leave a hole. */}
-        <ol className="grid flex-1 md:auto-rows-fr text-[15px] leading-[1.4] text-ink-soft lg:text-base lg:leading-[1.4]">
+        {/* The tip's one-line summary is left out, because it says the same thing as the steps. */}
+        <ol className="mt-4 flex max-w-[68ch] flex-col gap-3 text-base leading-[1.4] text-ink-soft md:mt-5 md:gap-3.5 lg:text-[17px] lg:leading-[1.4]">
           {tip.steps.map((step, i) => (
-            <li key={step} className="flex border-b border-line even:bg-row">
-              <span className="grid w-9 shrink-0 place-items-center border-r border-line font-mono text-[13px] text-ink-dim">{i + 1}</span>
-              <span className="max-w-[72ch] min-w-0 self-center px-3 py-2 text-pretty wrap-anywhere">{marked(step)}</span>
+            <li key={step} className="flex items-baseline gap-4">
+              <span className="w-3 shrink-0 font-mono text-ink-dim">{i + 1}</span>
+              <span className="min-w-0 text-pretty wrap-anywhere">{marked(step)}</span>
             </li>
           ))}
         </ol>
-        <details className="group text-sm leading-snug text-ink-soft">
-          <summary className="flex cursor-pointer list-none items-center text-ink-dim hover:text-ink [&::-webkit-details-marker]:hidden">
-            <span className="grid w-9 shrink-0 place-items-center">
+        <details className="group mt-2 max-w-[68ch] text-[15px] leading-snug text-ink-soft">
+          <summary className="flex w-fit cursor-pointer list-none items-center gap-4 py-2.5 text-ink-dim transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
+            <span className="grid w-3 shrink-0 place-items-center">
               <span className="scale-75 group-open:rotate-90">
                 <MoreIcon />
               </span>
             </span>
-            <span className="px-3 py-2.5 md:py-1.5">Why this mix</span>
+            Why this mix
           </summary>
-          <p className="max-w-[80ch] pr-3 pb-3 pl-12 text-pretty">{tip.why}</p>
+          <p className="pb-3 pl-7 text-pretty">{tip.why}</p>
         </details>
       </div>
-      <div className="flex items-center border-t border-line bg-frame p-1.5">
-        {(["clean", "rough"] as const).map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={rating === name}
-            onClick={() => onRate(name)}
-            className={`${key} ${name === "rough" ? "-ml-px rounded-r-[3px]" : "rounded-l-[3px]"} aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:bg-none aria-pressed:text-black`}
-          >
-            {rating === name && <CheckIcon />}
-            {name === "clean" ? "Clean" : "Rough"}
-          </button>
-        ))}
-        <button type="button" onClick={onSwitch} className={`${key} ml-auto rounded-[3px]`}>
+      <div className="flex items-center justify-between pt-2">
+        <div className="flex gap-0.5">
+          {(["clean", "rough"] as const).map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={rating === name}
+              onClick={() => onRate(name)}
+              className={`${key} ${name === "clean" ? "rounded-l" : "rounded-r"} focus-visible:z-10 aria-pressed:bg-ink aria-pressed:font-bold aria-pressed:text-black`}
+            >
+              {rating === name && <CheckIcon />}
+              {name === "clean" ? "Clean" : "Rough"}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={onSwitch} className={`${key} rounded`}>
           <SwitchIcon />
           Switch
         </button>

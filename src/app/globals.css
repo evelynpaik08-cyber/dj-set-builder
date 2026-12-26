@@ -1,21 +1,18 @@
 @import "tailwindcss";
 
-/* Segwave's colors: real black panels set in a dark gray frame, like DJ software,
-   with white and gray text. The only other colors on the screen come from the two current songs' album covers (see frontend/tint.ts). */
+/* Segwave's colors: white and gray text straight on real black, with no boxes
+   around things. The only other colors on the screen come from the two current songs' album covers (see frontend/tint.ts). */
 @theme {
   /* Where the phone layout ends. Below this, the guide would be too narrow. */
   --breakpoint-md: 56rem;
   --color-ink: #fff;
   --color-ink-soft: #d2d2d2;
   --color-ink-dim: #969696;
-  /* The frame around the black panels. */
-  --color-frame: #1e1e1e;
-  /* Lines inside panels, and every other row of a list. */
-  --color-line: #2e2e2e;
-  --color-row: #121212;
-  /* Buttons: resting, pointed at, and switched on. */
-  --color-key-high: #303030;
-  --color-key-edge: #434343;
+  --color-panel: #141414;
+  /* Buttons: resting, pointed at, and pressed. */
+  --color-key: #262626;
+  --color-key-high: #333;
+  --color-key-on: #1c1c1c;
   --font-sans: var(--font-heros), "Helvetica Neue", Arial, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
@@ -26,7 +23,7 @@
 }
 
 body {
-  background: var(--color-frame);
+  background: #000;
   color: var(--color-ink);
 }
 
@@ -40,39 +37,38 @@ body {
   outline-offset: 2px;
 }
 
-/* Raised parts, lit from above: buttons, and the strips that name a panel. */
-@utility raised {
-  background-image: linear-gradient(#343434, #222);
+/* Color from the two covers, spilling in from each side and meeting in the
+   middle, like two songs in a mix. */
+.stage {
+  background-image:
+    /* Fades to black before the energy bar, so there is no edge. */
+    linear-gradient(to top, #000, transparent 45%),
+    radial-gradient(ellipse 48% 105% at 0% 42%, color-mix(in oklab, var(--now) 50%, transparent), transparent),
+    radial-gradient(ellipse 48% 105% at 100% 42%, color-mix(in oklab, var(--next) 50%, transparent), transparent);
 }
 
-/* Every button. */
+/* Every button: flat, and a shade lighter when pointed at. */
 @utility key {
-  @apply raised cursor-pointer border border-key-edge font-bold tracking-wide text-ink-soft uppercase;
-  box-shadow: inset 0 1px rgb(255 255 255 / 0.07);
+  @apply cursor-pointer bg-key text-ink transition-colors duration-150;
 
   &:hover {
-    background-image: linear-gradient(#424242, #2e2e2e);
+    @apply bg-key-high;
   }
   &:active {
-    background-image: linear-gradient(#1a1a1a, #242424);
+    @apply bg-key-on;
   }
   &:disabled {
-    @apply raised cursor-default text-[#606060];
+    @apply cursor-default bg-panel text-[#5c5c5c];
   }
-}
-
-/* A song's energy in the list: ten small lights. */
-.lights {
-  mask-image: repeating-linear-gradient(to right, #000 0 calc(10% - 2px), transparent 0 10%);
 }
 
 /* One song's column in the energy bar. The lights are cut out of a solid block,
    so heights always land on a whole light. */
 .meter {
-  --step: 4px;
-  --bar: 72px;
+  --step: 8px;
+  --bar: 80px;
   height: var(--bar);
-  mask-image: repeating-linear-gradient(to top, #000 0 calc(var(--step) - 1.5px), transparent 0 var(--step));
+  mask-image: repeating-linear-gradient(to top, #000 0 calc(var(--step) - 2px), transparent 0 var(--step));
 }
 
 .meter-lit {
@@ -81,8 +77,15 @@ body {
 }
 
 @media (width < 56rem) {
+  .stage {
+    background-image:
+      radial-gradient(ellipse 70% 24rem at 0% 9rem, color-mix(in oklab, var(--now) 50%, transparent), transparent),
+      radial-gradient(ellipse 70% 24rem at 100% 9rem, color-mix(in oklab, var(--next) 50%, transparent), transparent);
+  }
+
   .meter {
-    --bar: 48px;
+    --step: 5.5px;
+    --bar: 55px;
   }
 }
 

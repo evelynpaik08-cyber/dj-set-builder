@@ -20,14 +20,14 @@ export function EnergyMeter({ songs, spot, tints }: Props) {
     <div
       role="img"
       aria-label={`Energy, song by song, from 1 to 10: ${songs.map((song) => song.energy).join(", ")}`}
-      className={`flex min-w-0 flex-1 rounded-[3px] border border-line bg-black p-1.5 ${songs.length > 40 ? "gap-px" : "gap-0.5 md:gap-[3px]"}`}
+      className={`flex min-w-0 flex-1 ${songs.length > 40 ? "gap-px" : "gap-0.5 md:gap-[3px]"}`}
     >
       {songs.map((song, i) => {
         const color = i === spot || i === spot + 1 ? tints[i] : i < spot ? "#6e6e6e" : "#e6e6e6";
         return (
           <div
             key={song.id}
-            className="meter flex min-w-0 basis-0 items-end bg-[#161616]"
+            className="meter flex min-w-0 basis-0 items-end bg-[#1f1f1f]"
             style={{ flexGrow: song.durationMs ?? TYPICAL_LENGTH }}
           >
             <div
@@ -36,7 +36,7 @@ export function EnergyMeter({ songs, spot, tints }: Props) {
                 "--energy": song.energy / 10,
                 backgroundColor: color,
                 // Lights get dimmer toward the bottom, so the top one stands out.
-                backgroundImage: "linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.25) calc(100% - 4px), transparent 0)",
+                backgroundImage: "linear-gradient(to top, rgb(0 0 0 / 0.5) calc(100% - var(--step)), transparent 0)",
               } as React.CSSProperties}
             />
           </div>
