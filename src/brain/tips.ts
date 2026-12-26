@@ -358,6 +358,18 @@ export function suggestTips(songs: Song[], { gear, shown = [] }: TipOptions): Ti
   );
 }
 
+/** A name for two songs in a row. Tips and practice belong to the pair, wherever it is in the set. */
+export const pairId = (a: Song, b: Song) => `${a.id} ${b.id}`;
+
+/**
+ * For when songs move: tips by pair, with new ones for pairs that have none yet.
+ * Pairs that stay together keep their tip. So do old pairs, in case they meet again.
+ */
+export function updateTips(songs: Song[], tips: Record<string, Tip>, options: TipOptions): Record<string, Tip> {
+  const fresh = suggestTips(songs, options).map((tip, i) => [pairId(songs[i], songs[i + 1]), tip]);
+  return { ...Object.fromEntries(fresh), ...tips };
+}
+
 /**
  * For the Switch button: another way to mix the same two songs. After a creative
  * mix it offers a safe one first. After a safe one it offers whichever fitting mix

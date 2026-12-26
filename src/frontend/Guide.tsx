@@ -21,7 +21,7 @@ type Props = {
   onUndo?: () => void;
 };
 
-const key = "key flex h-11 w-26 items-center justify-center gap-2 text-[15px] max-md:w-24 max-[22.5rem]:w-19 max-[22.5rem]:gap-1.5 md:h-10 md:text-sm";
+const key = "key flex h-11 w-26 items-center justify-center gap-2 text-[15px] max-md:w-24 max-[22.5rem]:w-19 max-[22.5rem]:gap-1.5 md:h-9 md:text-sm";
 
 export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUndo }: Props) {
   const switchButton = useRef<HTMLButtonElement>(null);
@@ -58,14 +58,14 @@ export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUnd
         {/* A new key makes this a new element, so it fades in when the mix changes. */}
         <div key={`${spot} ${tip.mix}`} className="animate-swap">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-[26px] leading-8 font-bold tracking-tight text-balance md:text-4xl md:leading-11">{tip.name}</h2>
+            <h2 className="text-[26px] leading-8 font-bold tracking-tight text-balance md:text-3xl md:leading-9">{tip.name}</h2>
             <p className="font-mono text-[13px] text-ink-dim">
               <span className="sr-only">Transition </span>
               {place}
             </p>
           </div>
           {/* The tip's one-line summary is left out, because it says the same thing as the steps. */}
-          <ol className={`mt-4 flex max-w-[68ch] flex-col gap-3 text-base leading-[1.4] text-ink-soft md:mt-3.5 ${tip.steps.length > 3 ? "lg:gap-2.5 lg:text-[17px] md:[@media(height<50rem)]:mt-3 md:[@media(height<50rem)]:gap-2 md:[@media(height<50rem)]:text-base md:[@media(height<50rem)]:leading-snug" : "md:gap-5 md:text-xl"}`}>
+          <ol className={`mt-4 flex max-w-[68ch] flex-col gap-3 text-base leading-[1.4] text-ink-soft md:mt-1.5 md:gap-1 md:leading-snug [@media(height>=70rem)]:md:mt-3.5 [@media(height>=70rem)]:md:gap-3 [@media(height>=70rem)]:md:text-lg ${tip.steps.length > 3 ? "" : "md:gap-2.5 md:text-[17px]"}`}>
             {tip.steps.map((step, i) => (
               <li key={step} className="flex items-baseline gap-4">
                 <span className="w-3 shrink-0 font-mono text-ink-dim">{i + 1}</span>
@@ -80,8 +80,8 @@ export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUnd
               const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
               currentTarget.scrollIntoView({ block: "nearest", behavior: calm ? "instant" : "smooth" });
             }}
-            className="group mt-2 max-md:scroll-mb-54 scroll-mb-4 max-w-[68ch] text-[15px] leading-snug text-ink-soft">
-            <summary className="flex w-fit cursor-pointer list-none items-center gap-4 py-2.5 text-ink-dim transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
+            className="group mt-2 md:mt-1 max-md:scroll-mb-54 scroll-mb-4 max-w-[68ch] text-[15px] leading-snug text-ink-soft">
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-4 py-2.5 md:py-1.5 text-ink-dim transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
               <span className="grid w-3 shrink-0 place-items-center">
                 <span className="scale-75 transition-transform duration-150 group-open:rotate-90">
                   <MoreIcon />
@@ -105,7 +105,7 @@ export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUnd
         </div>
       </div>
       {/* On phones these stay in view, just above the energy bar, until the guide ends. */}
-      <div className="flex items-end justify-between pt-2 max-md:sticky max-md:bottom-[calc(55px+0.75rem+max(0.75rem,env(safe-area-inset-bottom)))] max-md:z-10 max-md:-mx-4 max-md:bg-linear-to-t max-md:from-black max-md:from-80% max-md:px-4 max-md:pt-6 max-md:pb-1">
+      <div className="flex items-end justify-between pt-2 md:pt-1.5 max-md:sticky max-md:bottom-[calc(55px+0.75rem+max(0.75rem,env(safe-area-inset-bottom)))] max-md:z-10 max-md:-mx-4 max-md:bg-linear-to-t max-md:from-black max-md:from-80% max-md:px-4 max-md:pt-6 max-md:pb-1">
         <div className="flex flex-wrap items-center gap-x-0.5 gap-y-1.5" role="group" aria-labelledby="practice">
           <p id="practice" className="text-[13px] text-ink-dim max-md:w-full md:mr-3">
             Practice

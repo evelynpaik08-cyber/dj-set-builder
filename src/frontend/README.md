@@ -14,7 +14,7 @@ The pieces that make up the screens.
 | `splitNames.ts` | Finds the song names in a tip, so they can have their song's color. Also lists the words that show in bold |
 | `EnergyMeter.tsx` | The energy bar, drawn like a mixer's level meters |
 | `words.ts` | DJ words the guide uses, with their meanings |
-| `SongList.tsx` | The playlist, in set order |
+| `SongList.tsx` | The playlist, in set order. Dragging a handle moves a song (dnd-kit) |
 | `tint.ts`, `useTints.ts` | Take each song's color from its album cover |
 | `useSwipe.ts` | Lets a finger swipe to the next or last transition |
 | `icons.tsx` | The small pictures on buttons |

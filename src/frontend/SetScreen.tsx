@@ -1,8 +1,11 @@
 "use client";
 
+import { arrayMove } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { otherGear } from "@/brain/gear";
-import { songNames, switchTip, type Tip } from "@/brain/tips";
+import { reshuffle } from "@/brain/order";
+import type { Shape } from "@/brain/shapes";
+import { pairId, songNames, switchTip, updateTips, type Tip } from "@/brain/tips";
 import type { Song } from "@/shared/song";
 import { BeatRows } from "./BeatRows";
 import { EnergyMeter } from "./EnergyMeter";
@@ -19,24 +22,38 @@ const gear = otherGear();
 type Props = {
   /** The set's name. */
   name: string;
-  /** In set order, with at least two songs. */
+  /** How the energy moves through the set. Reshuffling keeps to it. */
+  shape: Shape;
+  /** In the suggested order, with at least two songs. */
   songs: Song[];
-  /** One for each transition. */
+  /** One for each transition, in order. */
   tips: Tip[];
 };
 
-export function SetScreen({ name, songs, tips: firstTips }: Props) {
+export function SetScreen({ name, shape, songs: suggested, tips: firstTips }: Props) {
+  const [songs, setSongs] = useState(suggested);
   /** The current transition, and the one shown before it, so records know which way to turn. */
   const [{ spot, from }, setPlace] = useState({ spot: 0, from: 0 });
-  const [tips, setTips] = useState(firstTips);
+  // Everything about a mix is kept by its pair of songs, so it survives when songs move.
+  const [tips, setTips] = useState(() =>
+    Object.fromEntries(firstTips.map((tip, i) => [pairId(suggested[i], suggested[i + 1]), tip])),
+  );
   const [shown, setShown] = useState(() => firstTips.map((tip) => tip.mix));
-  const [ratings, setRatings] = useState<Partial<Record<number, Rating>>>({});
+  const [ratings, setRatings] = useState<Partial<Record<string, Rating>>>({});
   /** What each switch replaced, newest last, so it can be undone. */
-  const [replaced, setReplaced] = useState<Partial<Record<number, { tip: Tip; rating?: Rating }[]>>>({});
+  const [replaced, setReplaced] = useState<Partial<Record<string, { tip: Tip; rating?: Rating }[]>>>({});
+  /** The ids of songs that stay in their spots when the rest are reshuffled. */
+  const [locked, setLocked] = useState<string[]>([]);
+  /** The orders before each change, newest last, so a change can be undone. */
+  const [earlier, setEarlier] = useState<{ songs: Song[]; byHand: boolean }[]>([]);
+  /** Every order that reshuffling started from or gave, so the next one is new. */
+  const [seen, setSeen] = useState<string[][]>([]);
   const list = useRef<HTMLDivElement>(null);
   const tints = useTints(songs);
 
   const last = songs.length - 2;
+  const pair = pairId(songs[spot], songs[spot + 1]);
+  const tip = tips[pair];
   const goTo = useCallback(
     (pick: (now: number) => number) =>
       setPlace((place) => {
@@ -53,10 +70,11 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
   useEffect(() => {
     const box = list.current;
     const row = box?.querySelector<HTMLElement>(`[data-spot="${Math.max(0, spot - 1)}"]`);
-    if (!box || !row || box.scrollHeight <= box.clientHeight) return;
+    // After a drag, the list stays where the person is looking.
+    if (spot === from || !box || !row || box.scrollHeight <= box.clientHeight) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     box.scrollTo({ top: row.offsetTop - 30, behavior: calm ? "instant" : "smooth" });
-  }, [spot]);
+  }, [spot, from]);
 
   /** Shows the mix into a song. The first song has none, so it shows the mix out of it. */
   const pick = (song: number) => {
@@ -67,26 +85,65 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
 
   /** Tapping a rating again takes it off. */
   const rate = (rating: Rating) =>
-    setRatings({ ...ratings, [spot]: ratings[spot] === rating ? undefined : rating });
+    setRatings({ ...ratings, [pair]: ratings[pair] === rating ? undefined : rating });
 
   const switchMix = () => {
-    const tried = (replaced[spot] ?? []).map((before) => before.tip.mix);
-    const tip = switchTip(songs[spot], songs[spot + 1], tips[spot].mix, { gear, shown }, tried);
-    setReplaced({ ...replaced, [spot]: [...(replaced[spot] ?? []), { tip: tips[spot], rating: ratings[spot] }] });
-    setTips(tips.with(spot, tip));
-    setShown([...shown, tip.mix]);
+    const before = replaced[pair] ?? [];
+    const tried = before.map(({ tip }) => tip.mix);
+    const other = switchTip(songs[spot], songs[spot + 1], tip.mix, { gear, shown }, tried);
+    setReplaced({ ...replaced, [pair]: [...before, { tip, rating: ratings[pair] }] });
+    setTips({ ...tips, [pair]: other });
+    setShown([...shown, other.mix]);
     // The rating was for the old mix.
-    setRatings({ ...ratings, [spot]: undefined });
+    setRatings({ ...ratings, [pair]: undefined });
   };
 
   /** Brings back the mix from before the last switch, with its rating. */
   const undoSwitch = () => {
-    const before = replaced[spot]?.at(-1);
+    const before = replaced[pair]?.at(-1);
     if (!before) return;
-    setReplaced({ ...replaced, [spot]: replaced[spot]?.slice(0, -1) });
-    setTips(tips.with(spot, before.tip));
-    setRatings({ ...ratings, [spot]: before.rating });
+    setReplaced({ ...replaced, [pair]: replaced[pair]?.slice(0, -1) });
+    setTips({ ...tips, [pair]: before.tip });
+    setRatings({ ...ratings, [pair]: before.rating });
   };
+
+  /**
+   * Shows the songs in a new order. After a move by hand, the song playing now keeps
+   * playing. After a reshuffle, the screen stays at the same place in the set.
+   */
+  const reorder = (moved: Song[], byHand: boolean) => {
+    const nextTips = updateTips(moved, tips, { gear, shown });
+    const added = Object.keys(nextTips).filter((id) => !tips[id]);
+    setSongs(moved);
+    setTips(nextTips);
+    setShown([...shown, ...added.map((id) => nextTips[id].mix)]);
+    const to = byHand ? Math.min(last, moved.indexOf(songs[spot])) : spot;
+    setPlace({ spot: to, from: to });
+  };
+
+  const moveSong = (start: number, end: number) => {
+    setEarlier([...earlier, { songs, byHand: true }]);
+    reorder(arrayMove(songs, start, end), true);
+  };
+
+  const reshuffleSongs = () => {
+    const ids = (order: Song[]) => order.map((song) => song.id);
+    const alreadyShown = [...seen, ids(songs)];
+    const moved = reshuffle(songs, { shape, lockedIds: locked, alreadyShown });
+    setSeen([...alreadyShown, ids(moved)]);
+    setEarlier([...earlier, { songs, byHand: false }]);
+    reorder(moved, false);
+  };
+
+  const undoOrder = () => {
+    const before = earlier.at(-1);
+    if (!before) return;
+    setEarlier(earlier.slice(0, -1));
+    reorder(before.songs, before.byHand);
+  };
+
+  const toggleLock = (id: string) =>
+    setLocked(locked.includes(id) ? locked.filter((other) => other !== id) : [...locked, id]);
 
   // The same keys are named in the buttons' tooltips.
   const onKey = useEffectEvent((event: KeyboardEvent) => {
@@ -118,14 +175,14 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
         className="stage shrink-0"
         style={{ "--now": tints[spot], "--next": tints[spot + 1] } as React.CSSProperties}
       >
-      <header className="flex h-13 items-center justify-between gap-5 px-4 text-[13px] text-white/70 md:h-14 md:px-6">
+      <header className="flex h-13 items-center justify-between gap-5 px-4 text-[13px] text-white/70 md:h-11 md:px-6">
         <h1 className="text-ink">
           <Logo />
         </h1>
         <p className="truncate">{name}</p>
       </header>
 
-      <BeatRows shape={tips[spot].shape} songs={[now.id, next.id]} />
+      <BeatRows shape={tip.shape} songs={[now.id, next.id]} />
 
       <main
         {...swipe}
@@ -134,17 +191,17 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
         <Turntable song={now} tag="Now" tint={tints[spot]} turn={turn} />
         <div className="col-span-2 row-start-2 flex max-md:pt-2 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1">
           <Guide
-            tip={tips[spot]}
+            tip={tip}
             spot={spot}
             place={`${spot + 1}/${last + 1}${spot === last ? " last mix" : ""}`}
             songs={[
               { name: names[0], tint: tints[spot] },
               { name: names[1], tint: tints[spot + 1] },
             ]}
-            rating={ratings[spot]}
+            rating={ratings[pair]}
             onRate={rate}
             onSwitch={switchMix}
-            onUndo={replaced[spot]?.length ? undoSwitch : undefined}
+            onUndo={replaced[pair]?.length ? undoSwitch : undefined}
           />
         </div>
         <Turntable song={next} tag="Next" tint={tints[spot + 1]} turn={turn} />
@@ -152,7 +209,7 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
       </div>
 
       {/* On phones this stays at the bottom of the screen, within reach of a thumb. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 flex shrink-0 items-stretch gap-4 bg-black px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:gap-6 md:px-6 md:pt-4 md:pb-4">
+      <div className="fixed inset-x-0 bottom-0 z-20 flex shrink-0 items-stretch gap-4 bg-black px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:gap-6 md:px-6 md:pt-3 md:pb-2.5">
         <EnergyMeter songs={songs} spot={spot} tints={tints} />
         <div className="flex gap-1.5">
           <button
@@ -184,7 +241,18 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
       </div>
 
       <div ref={list} className="relative max-md:mt-8 md:min-h-20 md:flex-1 md:overflow-y-auto">
-        <SongList songs={songs} spot={spot} tints={tints} ratings={ratings} onPick={pick} />
+        <SongList
+          songs={songs}
+          spot={spot}
+          tints={tints}
+          ratings={songs.slice(1).map((song, i) => ratings[pairId(songs[i], song)])}
+          onPick={pick}
+          onMove={moveSong}
+          locked={locked}
+          onLock={toggleLock}
+          onReshuffle={reshuffleSongs}
+          onUndo={earlier.length ? undoOrder : undefined}
+        />
       </div>
     </div>
   );
