@@ -29,6 +29,8 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
   const [tips, setTips] = useState(firstTips);
   const [shown, setShown] = useState(() => firstTips.map((tip) => tip.mix));
   const [ratings, setRatings] = useState<Partial<Record<number, Rating>>>({});
+  /** What each switch replaced, newest last, so it can be undone. */
+  const [replaced, setReplaced] = useState<Partial<Record<number, { tip: Tip; rating?: Rating }[]>>>({});
   const list = useRef<HTMLDivElement>(null);
   const tints = useTints(songs);
 
@@ -63,10 +65,20 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
 
   const switchMix = () => {
     const tip = switchTip(songs[spot], songs[spot + 1], tips[spot].mix, { gear, shown });
+    setReplaced({ ...replaced, [spot]: [...(replaced[spot] ?? []), { tip: tips[spot], rating: ratings[spot] }] });
     setTips(tips.with(spot, tip));
     setShown([...shown, tip.mix]);
     // The rating was for the old mix.
     setRatings({ ...ratings, [spot]: undefined });
+  };
+
+  /** Brings back the mix from before the last switch, with its rating. */
+  const undoSwitch = () => {
+    const before = replaced[spot]?.at(-1);
+    if (!before) return;
+    setReplaced({ ...replaced, [spot]: replaced[spot]?.slice(0, -1) });
+    setTips(tips.with(spot, before.tip));
+    setRatings({ ...ratings, [spot]: before.rating });
   };
 
   const [now, next] = [songs[spot], songs[spot + 1]];
@@ -100,6 +112,7 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
             rating={ratings[spot]}
             onRate={rate}
             onSwitch={switchMix}
+            onUndo={replaced[spot]?.length ? undoSwitch : undefined}
           />
         </div>
         <Turntable song={next} tag="Next" tint={tints[spot + 1]} />

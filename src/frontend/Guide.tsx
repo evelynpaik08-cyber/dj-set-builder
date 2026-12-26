@@ -1,5 +1,5 @@
 import type { Tip } from "@/brain/tips";
-import { CheckIcon, MoreIcon, SwitchIcon } from "./icons";
+import { CheckIcon, MoreIcon, SwitchIcon, UndoIcon } from "./icons";
 import { KEY_WORDS, splitNames } from "./splitNames";
 
 /** How practice went: it works, or it still needs work. */
@@ -14,11 +14,13 @@ type Props = {
   rating: Rating | undefined;
   onRate: (rating: Rating) => void;
   onSwitch: () => void;
+  /** Left out when there is no switch to undo. */
+  onUndo?: () => void;
 };
 
 const key = "key flex h-11 w-26 items-center justify-center gap-2 text-[15px] md:h-10 md:text-sm";
 
-export function Guide({ tip, place, songs, rating, onRate, onSwitch }: Props) {
+export function Guide({ tip, place, songs, rating, onRate, onSwitch, onUndo }: Props) {
   /** A step with song names in their colors, and what to touch or count in bold. */
   const marked = (text: string) =>
     splitNames(text, songs.map((song) => song.name)).map(({ text: part, name }, i) =>
@@ -87,10 +89,23 @@ export function Guide({ tip, place, songs, rating, onRate, onSwitch }: Props) {
             </button>
           ))}
         </div>
-        <button type="button" onClick={onSwitch} className={`${key} rounded`}>
-          <SwitchIcon />
-          Switch
-        </button>
+        <div className="flex gap-0.5">
+          {onUndo && (
+            <button
+              type="button"
+              aria-label="Undo switch"
+              title="Undo switch"
+              onClick={onUndo}
+              className="key grid w-11 place-items-center rounded-l focus-visible:z-10 md:w-10"
+            >
+              <UndoIcon />
+            </button>
+          )}
+          <button type="button" onClick={onSwitch} className={`${key} ${onUndo ? "rounded-r" : "rounded"}`}>
+            <SwitchIcon />
+            Switch
+          </button>
+        </div>
       </div>
     </section>
   );

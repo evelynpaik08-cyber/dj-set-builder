@@ -28,6 +28,12 @@ export const SwitchIcon = () => (
   </Icon>
 );
 
+export const UndoIcon = () => (
+  <Icon>
+    <path d="M7.5 3.5 4 7l3.5 3.5M4 7h7.5a4.5 4.5 0 0 1 0 9H7" />
+  </Icon>
+);
+
 export const MoreIcon = () => (
   <Icon>
     <path d="m6 4 9 6-9 6z" fill="currentColor" stroke="none" />
