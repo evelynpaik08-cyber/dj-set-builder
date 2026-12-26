@@ -10,6 +10,8 @@ type Props = {
   /** The current transition: this song and the one after it are lit in color. */
   spot: number;
   tints: string[];
+  /** While practicing, the songs in flagged mixes. The others get darker. */
+  only?: string[];
 };
 
 /**
@@ -17,7 +19,7 @@ type Props = {
  * as the song is long. It only shows where you are. Load, swiping and the arrow
  * keys do the moving.
  */
-export function EnergyMeter({ songs, spot, tints }: Props) {
+export function EnergyMeter({ songs, spot, tints, only }: Props) {
   return (
     <Meter label={`Energy, song by song, from 1 to 10: ${songs.map((song) => song.energy).join(", ")}`} count={songs.length}>
       {songs.map((song, i) => (
@@ -25,6 +27,7 @@ export function EnergyMeter({ songs, spot, tints }: Props) {
           key={song.id}
           energy={song.energy}
           width={song.durationMs ?? TYPICAL_LENGTH}
+          dim={only && !only.includes(song.id)}
           color={i === spot || i === spot + 1 ? tints[i] : i < spot ? "#6e6e6e" : "#e6e6e6"}
         />
       ))}
@@ -62,8 +65,8 @@ function Meter({ label, count, children }: { label?: string; count: number; chil
   );
 }
 
-const Column = ({ energy, width, color }: { energy: number; width: number; color: string }) => (
-  <div className="meter flex min-w-0 basis-0 items-end bg-[#1f1f1f]" style={{ flexGrow: width }}>
+const Column = ({ energy, width, color, dim = false }: { energy: number; width: number; color: string; dim?: boolean }) => (
+  <div className={`meter flex min-w-0 basis-0 items-end bg-[#1f1f1f] transition-opacity duration-200 ${dim ? "opacity-35" : ""}`} style={{ flexGrow: width }}>
     <div
       className="meter-lit w-full transition-[background-color,height] duration-200"
       style={{

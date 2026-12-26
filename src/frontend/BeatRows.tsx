@@ -83,7 +83,8 @@ export function BeatRows({ shape: { beats, a, b, marks }, songs, computer, phone
           className="absolute inset-y-0 -ml-px border-l border-white/60 text-[13px] leading-5 whitespace-nowrap text-ink-soft max-md:hidden"
           style={{ left: percent(beat / beats) }}
         >
-          <span className="bg-black px-1.5">{label}</span>
+          {/* Near the end, narrow windows only have room before the line. */}
+          <span className={`inline-block bg-black px-1.5 ${beat / beats > 0.85 ? "max-[72rem]:-translate-x-full" : ""}`}>{label}</span>
         </p>
       ))}
       <Lines lines={computer} className="max-md:hidden" />

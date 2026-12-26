@@ -39,6 +39,9 @@ type Props = {
   onSwap: (place: number, song: Song) => void;
   /** Missing when fewer than two songs can move. */
   onReshuffle: (() => void) | undefined;
+  /** How many mixes in the set are flagged. */
+  flags: number;
+  onPractice: () => void;
   /** Missing when the order hasn't changed. */
   onUndo: (() => void) | undefined;
 };
@@ -211,7 +214,7 @@ function SongRow({ song, place, playing, tint: ownTint, flagged, locked, onPick,
 /** Songs only move up and down. */
 const upAndDown: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 
-export function SongList({ songs, spot, tints, flagged, onPick, onMove, locked, onLock, onEdit, swapOptions, onSwap, onReshuffle, onUndo }: Props) {
+export function SongList({ songs, spot, tints, flagged, onPick, onMove, locked, onLock, onEdit, swapOptions, onSwap, onReshuffle, flags, onPractice, onUndo }: Props) {
   /** The song whose details are open. */
   const [editing, setEditing] = useState<string>();
   const sensors = useSensors(
@@ -228,7 +231,7 @@ export function SongList({ songs, spot, tints, flagged, onPick, onMove, locked, 
     <section aria-label="Playlist">
       <div className="bg-black md:sticky md:top-0 md:z-30">
       {/* On wide screens these share a line with the column names, to leave room for songs. */}
-      <div className="flex gap-1.5 px-4 pb-2 text-[13px] md:absolute md:inset-y-0.5 md:left-43 md:p-0">
+      <div className="flex flex-wrap gap-1.5 px-4 pb-2 text-[13px] md:absolute md:inset-y-0.5 md:left-43 md:p-0">
         <button
           type="button"
           onClick={onReshuffle}
@@ -248,13 +251,24 @@ export function SongList({ songs, spot, tints, flagged, onPick, onMove, locked, 
             className="key flex items-center gap-2 rounded px-3 max-md:h-11 max-md:text-[15px] md:px-2.5"
           >
             <UndoIcon />
-            Undo
+            <span className={flags ? "max-[72rem]:hidden" : ""}>Undo</span>
+          </button>
+        )}
+        {flags > 0 && (
+          <button
+            type="button"
+            onClick={onPractice}
+            title="Go through only the flagged mixes"
+            className="key flex items-center gap-2 rounded px-3 max-md:h-11 max-md:text-[15px] md:px-2.5"
+          >
+            <FlagIcon />
+            Practice {flags} <span className="-ml-1 md:max-[72rem]:hidden">flagged</span>
           </button>
         )}
       </div>
       <div className={`${row} h-8 text-xs text-ink-dim md:h-8`} aria-hidden="true">
         <span className={`${cell} col-start-3 md:col-start-4`}>Song</span>
-        <span className={`${cell} max-md:hidden`}>Artist</span>
+        <span className={`${cell} max-md:hidden ${flags ? "max-[72rem]:invisible" : ""}`}>Artist</span>
         <span className={cell}>
           BPM<span className="md:hidden">, key</span>
         </span>

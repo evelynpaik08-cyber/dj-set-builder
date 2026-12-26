@@ -26,6 +26,8 @@ The pieces that make up the screens.
 | `Turntable.tsx` | One song on a record, with its BPM and key |
 | `Cover.tsx` | A song's album cover, or a plain drawing when it has none |
 | `splitNames.ts` | Finds the song names in a tip, so they can have their song's color. Also lists the words that show in bold |
+| `Practice.tsx` | Going through only the flagged mixes: the list, the two answers and the end screen |
+| `SplitNote.tsx` | The note with Undo, for when a move splits up a flagged mix |
 | `EnergyMeter.tsx` | The energy bar, drawn like a mixer's level meters |
 | `words.ts` | DJ words the guide uses, with their meanings |
 | `SongList.tsx` | The playlist, in set order. Dragging a handle moves a song (dnd-kit) |

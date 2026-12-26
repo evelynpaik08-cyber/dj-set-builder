@@ -16,17 +16,24 @@ export const EmptyBeats = () => (
   </div>
 );
 
+type EmptyDeckProps = {
+  tag: "Now" | "Next";
+  spinning?: boolean;
+  /** Only the record, without words around it. */
+  bare?: boolean;
+};
+
 /** A deck with no song on it. While songs load, its record spins. */
-export const EmptyDeck = ({ tag, spinning = false }: { tag: "Now" | "Next"; spinning?: boolean }) => (
+export const EmptyDeck = ({ tag, spinning = false, bare = false }: EmptyDeckProps) => (
   <div aria-hidden="true" className={`deck text-ink-dim ${tag === "Next" ? "deck-next" : ""}`}>
-    <div className="deck-name">
+    <div className={`deck-name ${bare ? "invisible" : ""}`}>
       <p className="text-[15px] leading-5 md:text-xl md:leading-6.5">Empty</p>
       <p className="text-[13px] leading-4.5 md:leading-5">{tag}</p>
     </div>
     <div className="deck-record">
       <div className={`absolute inset-0 bg-[url(/record-turn.webp)] bg-contain ${spinning ? "animate-play" : ""}`} />
     </div>
-    <p className="deck-numbers">
+    <p className={`deck-numbers ${bare ? "invisible" : ""}`}>
       <span className="text-lg leading-5 font-bold md:text-[2.125rem] md:leading-9.5">---</span>
       <span className="text-[11px] max-md:hidden">BPM</span>
     </p>

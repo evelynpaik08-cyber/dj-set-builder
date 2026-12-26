@@ -13,14 +13,16 @@ type Props = {
   bigJump: boolean;
   /** Which transition this is, such as "6/13". */
   place: string;
+  /** True while going through the flagged mixes. */
+  practicing: boolean;
   spot: number;
   /** The two songs as the tip names them, with their colors. */
   songs: { id: string; name: string; tint: string }[];
   onSwitch: () => void;
   /** Left out when there is no switch to undo. */
   onUndo?: () => void;
-  /** What to do about this mix, shown under the steps on phones. */
-  children: ReactNode;
+  /** Shown under the steps on phones. */
+  children?: ReactNode;
 };
 
 const key = "key flex h-11 items-center justify-center gap-2 px-4 text-[15px] max-[22.5rem]:gap-1.5 max-[22.5rem]:px-3 md:h-9 md:text-sm";
@@ -47,7 +49,7 @@ const percent = (share: number) => `${share * 100}%`;
 const across = (share: number) => `calc(var(--edge) + (100% - 2 * var(--edge)) * ${share.toFixed(4)})`;
 
 /** The mix between the two decks: its name, its beats, and its steps hanging from the beats. */
-export function Guide({ tip, bigJump, spot, place, songs, onSwitch, onUndo, children }: Props) {
+export function Guide({ tip, bigJump, spot, place, practicing, songs, onSwitch, onUndo, children }: Props) {
   const switchButton = useRef<HTMLButtonElement>(null);
   const mix = `${spot} ${tip.mix}`;
   /** Phones show one group of steps at a time. A new mix starts at its first. */
@@ -123,8 +125,15 @@ export function Guide({ tip, bigJump, spot, place, songs, onSwitch, onUndo, chil
           <div key={mix} className="flex min-w-0 flex-1 animate-swap flex-wrap items-baseline gap-x-4">
             <h2 className="text-[25px] leading-7 font-bold tracking-tight max-[22.5rem]:text-[21px] md:text-2xl min-[72rem]:text-3xl">{tip.name}</h2>
             <p className="font-mono text-[13px] leading-4 whitespace-nowrap text-ink-dim">
-              <span className="sr-only">Transition </span>
-              {place}
+              <span className="sr-only">{practicing ? "Flagged mix" : "Transition"} </span>
+              {practicing ? (
+                <span className="inline-flex items-center gap-1.5 text-ink">
+                  <FlagIcon />
+                  {place}
+                </span>
+              ) : (
+                place
+              )}
               {bigJump && <span className="ml-3 font-sans text-ink">Big BPM jump</span>}
             </p>
           </div>
@@ -225,7 +234,7 @@ export function Guide({ tip, bigJump, spot, place, songs, onSwitch, onUndo, chil
             </li>
           </ol>
         </div>
-        <div className="flex pt-4 md:hidden">{children}</div>
+        {children && <div className="flex pt-4 md:hidden">{children}</div>}
       </section>
     </>
   );
