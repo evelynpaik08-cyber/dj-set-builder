@@ -161,3 +161,17 @@ export function otherGear(ticked: Control[] = []): Gear {
     filterKnob: "filter knob",
   };
 }
+
+/** What someone says they play on. */
+export type GearChoice = {
+  board: BoardId | "other";
+  software?: Software;
+  /** For a board that isn't on the list: the controls it has. */
+  ticked?: Control[];
+};
+
+/** Leave the choice out before anyone has picked a board. */
+export function chosenGear(choice?: GearChoice): Gear {
+  if (!choice || choice.board === "other") return otherGear(choice?.ticked);
+  return gearFor(choice.board, choice.software);
+}

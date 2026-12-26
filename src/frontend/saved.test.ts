@@ -40,6 +40,15 @@ describe("opening what was saved", () => {
   });
 });
 
+describe("the board", () => {
+  it("is forgotten when it's no longer on the list", () => {
+    const gear = { board: "ddj-flx4", software: "Serato" } as const;
+    expect(open({ ...session, gear }, progress)?.session.gear).toEqual(gear);
+    expect(open({ ...session, gear: { board: "gone" } }, progress)?.session.gear).toBeUndefined();
+    expect(open({ ...session, gear: "skipped" }, progress)?.session.gear).toBe("skipped");
+  });
+});
+
 describe("a new set", () => {
   it("remembers the mixes shown in earlier sets, up to a limit", () => {
     const tips = suggestTips(songs, { gear: otherGear() });

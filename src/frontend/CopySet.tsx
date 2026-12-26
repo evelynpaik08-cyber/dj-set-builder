@@ -3,6 +3,7 @@ import type { Tip } from "@/brain/tips";
 import type { Song } from "@/shared/song";
 import { setListText, spotifyLinks } from "./setList";
 import { SpotifyMark } from "./Spotify";
+import { HeaderPanel } from "./Stage";
 
 const button =
   "h-11 w-full cursor-pointer rounded bg-ink font-bold text-black transition-[background-color,scale] duration-150 hover:bg-ink-soft active:scale-97 disabled:scale-100 disabled:cursor-default disabled:bg-key-high disabled:text-ink-soft";
@@ -39,12 +40,7 @@ export function CopySet({ songs, tips }: Props) {
       >
         Copy<span className="max-md:sr-only"> set</span>
       </button>
-      <section
-        id="copy-set"
-        popover="auto"
-        aria-label="Copy set"
-        className="fixed inset-x-4 top-13 bottom-auto m-0 max-h-[calc(100dvh-4.5rem)] w-auto overflow-y-auto rounded bg-key p-4 text-[15px] text-ink-soft md:top-11 md:right-6 md:left-auto md:w-96"
-      >
+      <HeaderPanel id="copy-set" label="Copy set">
         <button type="button" onClick={() => copy(list)} className={button}>
           {copied === list ? "Copied" : "Copy set list"}
         </button>
@@ -89,7 +85,7 @@ export function CopySet({ songs, tips }: Props) {
         <p role="status" className="sr-only">
           {copied === list || copied === linkText ? "Copied" : ""}
         </p>
-      </section>
+      </HeaderPanel>
     </>
   );
 }

@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 import type { Key, Song, SongPart } from "@/shared/song";
 import { testPlaylist } from "@/shared/testPlaylist";
-import { BOARDS, gearFor, otherGear, type BoardId, type Control, type Gear } from "./gear";
+import { BOARDS, chosenGear, gearFor, otherGear, type BoardId, type Control, type Gear } from "./gear";
 import { keyMove, shiftToFit, tempoMatch } from "./match";
 import { MIX_IDS, MIX_TYPES, type MixId } from "./mixTypes";
 import { suggestOrder } from "./order";
 import { SHAPES, type Shape } from "./shapes";
-import { editTips, pairId, shortTitle, suggestTips, switchTip, updateTips, type Tip } from "./tips";
+import { editTips, pairId, regearTips, shortTitle, suggestTips, switchTip, updateTips, type Tip } from "./tips";
 
 const flx4 = gearFor("ddj-flx4");
 const basic = otherGear();
@@ -410,5 +410,37 @@ describe("editTips", () => {
     const edited = editTips([a, { ...b, bpm: 100, key: "Eb major" }, c, d], start, "b", { gear: flx4 });
     expect(edited[pairId(a, b)].mix).not.toBe("late-bass-swap");
     expect(edited[pairId(a, b)].why).not.toMatch(/undefined|NaN/);
+  });
+});
+
+describe("regearTips", () => {
+  const { songs } = suggestOrder({ songs: testPlaylist, shape: "waves" });
+  const pairs = songs.slice(1).map((b, i) => pairId(songs[i], b));
+  const start = updateTips(songs, {}, { gear: flx4 });
+
+  test("only uses controls the new board has", () => {
+    const tips = regearTips(songs, start, pairs, { gear: basic });
+    for (const id of pairs) expect(MIX_TYPES[tips[id].mix].controls ?? []).toEqual([]);
+  });
+
+  test("keeps mixes someone worked on when the board can do them", () => {
+    const basicStart = updateTips(songs, {}, { gear: basic });
+    const shown = pairs.map((id) => basicStart[id].mix);
+    const tips = regearTips(songs, basicStart, [pairs[0]], { gear: flx4, shown });
+    expect(tips[pairs[0]].mix).toBe(basicStart[pairs[0]].mix);
+    // The rest get a chance to use the new controls.
+    expect(pairs.some((id) => MIX_TYPES[tips[id].mix].controls?.length)).toBe(true);
+  });
+});
+
+describe("chosenGear", () => {
+  test("uses basic controls until someone picks a board", () => {
+    expect(chosenGear()).toEqual(basic);
+    expect(chosenGear({ board: "other", ticked: ["echo"] }).controls).toEqual(new Set(["echo"]));
+  });
+
+  test("follows the board and software", () => {
+    expect(chosenGear({ board: "ddj-flx4" })).toEqual(flx4);
+    expect(chosenGear({ board: "ddj-flx4", software: "Serato" }).software).toBe("Serato");
   });
 });

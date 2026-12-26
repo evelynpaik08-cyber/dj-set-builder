@@ -28,6 +28,16 @@ export const PlusIcon = () => (
   </Icon>
 );
 
+/** A DJ board: two decks with faders between them. */
+export const BoardIcon = () => (
+  <Icon>
+    <path d="M1.5 4.5h17v11h-17z" />
+    <circle cx="5.5" cy="10" r="2" />
+    <circle cx="14.5" cy="10" r="2" />
+    <path d="M10 7v6" />
+  </Icon>
+);
+
 export const SwitchIcon = () => (
   <Icon>
     <path d="M3.5 7h12M12.5 4l3 3-3 3M16.5 13h-12M7.5 10l-3 3 3 3" />

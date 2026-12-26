@@ -1,3 +1,4 @@
+import { BOARDS, isBoard, type GearChoice } from "@/brain/gear";
 import { MIX_TYPES, type MixId } from "@/brain/mixTypes";
 import { isShape, type Shape } from "@/brain/shapes";
 import { pairId, type Tip } from "@/brain/tips";
@@ -29,6 +30,8 @@ export type Session = {
   playlist?: Playlist;
   wishes: Wishes;
   edits: Edits;
+  /** The board someone plays on. "skipped" when they were asked and didn't say. */
+  gear?: GearChoice | "skipped";
   /** The number is new each time, so the set screen starts over with every new set. */
   set?: { number: number; address?: string; name?: string; shape: Shape };
 };
@@ -103,17 +106,26 @@ function isUsable(progress: Partial<Progress> | undefined): progress is Progress
   return songs.slice(1).every((song, i) => tips[pairId(songs[i], song)]?.mix in MIX_TYPES);
 }
 
+/** A board or its software can leave the list between visits. */
+function knownGear(gear: Session["gear"]): Session["gear"] {
+  if (typeof gear !== "object" || gear.board === "other") return gear;
+  if (!isBoard(gear.board)) return undefined;
+  const software = BOARDS[gear.board].software.find((name) => name === gear.software);
+  return { board: gear.board, software };
+}
+
 /** Reads what was saved, leaving out anything that no longer works. */
 export function openSaved(
   sessionText: string | null,
   progressText: string | null,
 ): { session: Session; progress?: Progress } | undefined {
-  const session = parse<Session>(sessionText);
-  if (!session?.screen || !session.wishes || !session.edits || !isShape(session.wishes.shape)) return;
+  const parsed = parse<Session>(sessionText);
+  if (!parsed?.screen || !parsed.wishes || !parsed.edits || !isShape(parsed.wishes.shape)) return;
+  const session = { ...parsed, gear: knownGear(parsed.gear) } as Session;
   const progress = parse<Progress>(progressText);
-  if (session.set && isUsable(progress)) return { session: session as Session, progress };
+  if (session.set && isUsable(progress)) return { session, progress };
   const screen = session.playlist ? "setup" : "load";
-  return { session: { ...(session as Session), set: undefined, screen: session.set ? screen : session.screen } };
+  return { session: { ...session, set: undefined, screen: session.set ? screen : session.screen } };
 }
 
 // Browsers can refuse to store things, such as when storage is full or switched
