@@ -11,8 +11,10 @@ import type { SongDetails } from "./SongEditor";
 
 export type Playlist = {
   songs: Song[];
-  /** The playlist's page on Spotify. The sample playlist has none. */
+  /** The playlist's page on Spotify, when it came from there. */
   address?: string;
+  /** What to call a playlist that has no page. */
+  name?: string;
   notice?: string;
 };
 
@@ -26,7 +28,7 @@ export type Session = {
   wishes: Wishes;
   edits: Edits;
   /** The number is new each time, so the set screen starts over with every new set. */
-  set?: { number: number; address?: string; shape: Shape };
+  set?: { number: number; address?: string; name?: string; shape: Shape };
 };
 
 /** Everything that changes while working on a set. */

@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { setMinutes } from "@/brain/order";
 import type { Shape } from "@/brain/shapes";
 import { needsInfo, type Song } from "@/shared/song";
+import { AddSong } from "./AddSong";
 import { Cover } from "./Cover";
 import { EmptyBeats, EmptyDeck } from "./EmptyDecks";
 import { ShapeMeter } from "./EnergyMeter";
-import { CheckIcon, EditIcon } from "./icons";
+import { CheckIcon, EditIcon, PlusIcon } from "./icons";
 import { SongEditor, type SongDetails } from "./SongEditor";
 import { SpotifyLink } from "./Spotify";
 import { BottomBar, HeaderButton, Stage } from "./Stage";
@@ -26,11 +27,15 @@ const LONGEST = 180;
 type Props = {
   /** The playlist's page on Spotify, if it has one. */
   address?: string;
+  /** What to call it when it has no page. */
+  name?: string;
   songs: Song[];
   /** Something people should know about the playlist, such as songs that were left out. */
   notice?: string;
   wishes: Wishes;
   onChange: (wishes: Wishes) => void;
+  onAdd: (song: Song) => void;
+  onRemove: (id: string) => void;
   onEdit: (id: string, details: SongDetails) => void;
   onMake: () => void;
   onChangePlaylist: () => void;
@@ -51,15 +56,17 @@ function songCount(usable: Song[], minutes: number, mustPlays: number): number {
 }
 
 /** Between loading a playlist and seeing the set: must-plays, length and energy shape. */
-export function SetupScreen({ address, songs, notice, wishes, onChange, onEdit, onMake, onChangePlaylist, onBackToSet }: Props) {
+export function SetupScreen({ address, name, songs, notice, wishes, onChange, onAdd, onRemove, onEdit, onMake, onChangePlaylist, onBackToSet }: Props) {
   const { mustPlays, minutes, shape } = wishes;
   const heading = useRef<HTMLHeadingElement>(null);
+  const [startsEmpty] = useState(songs.length === 0);
 
   // The screen just changed, so keyboards and screen readers start from its heading.
   useEffect(() => {
     window.scrollTo({ top: 0 });
-    heading.current?.focus({ preventScroll: true });
-  }, []);
+    // With an empty list, the search field already has the focus.
+    if (!startsEmpty) heading.current?.focus({ preventScroll: true });
+  }, [startsEmpty]);
 
   /** The songs a set can use: ones with a BPM and key, and every must-play. */
   const usable = songs.filter((song) => !needsInfo(song) || mustPlays.includes(song.id));
@@ -72,7 +79,7 @@ export function SetupScreen({ address, songs, notice, wishes, onChange, onEdit, 
         compact
         header={
           <>
-            {address ? <SpotifyLink href={address} short>Open Spotify</SpotifyLink> : <p className="truncate max-md:hidden">Sample playlist</p>}
+            {address ? <SpotifyLink href={address} short>Open Spotify</SpotifyLink> : <p className="truncate max-md:hidden">{name}</p>}
             <HeaderButton onClick={onChangePlaylist}>
               Change<span className="max-md:sr-only"> playlist</span>
             </HeaderButton>
@@ -121,7 +128,7 @@ export function SetupScreen({ address, songs, notice, wishes, onChange, onEdit, 
                 +
               </button>
               <p className="ml-3 min-w-0 text-[13px] text-ink-dim">
-                {count === usable.length ? `all ${count} songs` : `about ${count} songs`}
+                {count === 0 ? "" : count === usable.length ? `all ${count} songs` : `about ${count} songs`}
               </p>
             </div>
             <p id="set-energy" className="text-ink-dim">
@@ -143,7 +150,7 @@ export function SetupScreen({ address, songs, notice, wishes, onChange, onEdit, 
           </div>
           {(notice || tooFew) && (
             <p role="status" className="mt-3 text-[13px] leading-snug text-pretty text-ink">
-              {tooFew ? "A set needs at least two songs with a BPM and key. Use a song's pencil to add them." : notice}
+              {tooFew ? songs.length < 2 ? "Add at least two songs to make a set." : "A set needs at least two songs with a BPM and key. Use a song's pencil to add them." : notice}
             </p>
           )}
         </section>
@@ -168,6 +175,8 @@ export function SetupScreen({ address, songs, notice, wishes, onChange, onEdit, 
           onPick={(id) =>
             onChange({ ...wishes, mustPlays: mustPlays.includes(id) ? mustPlays.filter((other) => other !== id) : [...mustPlays, id] })
           }
+          onAdd={onAdd}
+          onRemove={onRemove}
           onEdit={onEdit}
         />
       </div>
@@ -179,12 +188,17 @@ type PickListProps = {
   songs: Song[];
   picked: string[];
   onPick: (id: string) => void;
+  onAdd: (song: Song) => void;
+  onRemove: (id: string) => void;
   onEdit: (id: string, details: SongDetails) => void;
 };
 
 /** The whole playlist, with a tick box for each must-play. */
-function PickList({ songs, picked, onPick, onEdit }: PickListProps) {
+function PickList({ songs, picked, onPick, onAdd, onRemove, onEdit }: PickListProps) {
   const [editing, setEditing] = useState<string>();
+  // With no songs yet, adding one is the only thing to do.
+  const [adding, setAdding] = useState(songs.length === 0);
+  const addButton = useRef<HTMLButtonElement>(null);
   const pencils = useRef<Record<string, HTMLButtonElement | null>>({});
   const close = (id: string) => {
     setEditing(undefined);
@@ -193,7 +207,21 @@ function PickList({ songs, picked, onPick, onEdit }: PickListProps) {
 
   return (
     <section aria-label="Your playlist">
-      <div className={`${row} h-8 bg-black text-xs text-ink-dim md:sticky md:top-0 md:z-30`} aria-hidden="true">
+      <div className="bg-black md:sticky md:top-0 md:z-30">
+      {/* On wide screens this shares a line with the column names, to leave room for songs. */}
+      <div className="flex px-4 pb-2 text-[13px] md:absolute md:inset-y-0.5 md:left-43 md:p-0">
+        <button
+          ref={addButton}
+          type="button"
+          aria-expanded={adding}
+          onClick={() => setAdding(!adding)}
+          className="key flex items-center gap-2 rounded px-3 max-md:h-11 max-md:text-[15px] md:px-2.5"
+        >
+          {!adding && <PlusIcon />}
+          {adding ? "Done adding" : "Add song"}
+        </button>
+      </div>
+      <div className={`${row} h-8 text-xs text-ink-dim`} aria-hidden="true">
         <span className="grid place-items-center whitespace-nowrap">
           <span className="max-md:hidden">Must play</span>
           <span className="md:hidden">Must</span>
@@ -207,6 +235,21 @@ function PickList({ songs, picked, onPick, onEdit }: PickListProps) {
         <span className={`${cell} max-md:hidden`}>Length</span>
         <span className={`${cell} max-md:hidden`}>Energy</span>
       </div>
+      </div>
+      {adding && (
+        <AddSong
+          inList={songs.map((song) => song.id)}
+          onAdd={(song) => {
+            onAdd(song);
+            // It will be in the set, so this is the moment to fill in what's missing.
+            if (needsInfo(song)) setEditing(song.id);
+          }}
+          onClose={() => {
+            setAdding(false);
+            addButton.current?.focus();
+          }}
+        />
+      )}
       <ul className="pb-1">
         {songs.map((song) => {
           const ticked = picked.includes(song.id);
@@ -278,6 +321,11 @@ function PickList({ songs, picked, onPick, onEdit }: PickListProps) {
                 <SongEditor
                   song={song}
                   onCancel={() => close(song.id)}
+                  onRemove={() => {
+                    setEditing(undefined);
+                    onRemove(song.id);
+                    addButton.current?.focus();
+                  }}
                   onSave={(details) => {
                     onEdit(song.id, details);
                     close(song.id);
