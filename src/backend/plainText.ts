@@ -1,7 +1,7 @@
 import { needsInfo } from "@/shared/song";
 import type { SongResults } from "./songData";
 
-/** A plain list for checking the song data by eye, before there are screens. */
+/** A plain list for checking the song data by eye. */
 export function asPlainText(
   { songs, leftOut, songDataDown }: SongResults,
   { showEnergy }: { showEnergy: boolean },
