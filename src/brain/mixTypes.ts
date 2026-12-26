@@ -69,6 +69,12 @@ export type MixType = {
   vocalsMayOverlap?: true;
   /** Both beats play together, but the steps don't deal with a tempo gap. */
   needsSameTempo?: true;
+  /** A bold move that only pays off when the energy is high or clearly rising. */
+  bigMomentOnly?: true;
+  /** Never for two songs that blend easily, because it throws a smooth mix away. */
+  notForEasyPairs?: true;
+  /** The steps already say what to do about the tempo. */
+  handlesTempo?: true;
   /** A big move that gets old fast, so it's kept rare. */
   showpiece?: true;
   /** Three ways to say it, so a mix that comes back sounds fresh. */
@@ -104,6 +110,7 @@ const mixTypes = {
     energy: UP_OR_STEADY,
     needs: { b: ["hook"] },
     join: "blend",
+    bigMomentOnly: true,
     vocalsMayOverlap: true,
     lines: ({ a, b }) => [
       `Sneak in a hook from ${b} before anyone knows it's coming.`,
@@ -113,7 +120,7 @@ const mixTypes = {
     steps: ({ a, b, half, noBass, swapBass }) => [
       `Find a short hook in ${b} with little bass and loop 4 beats of it.`,
       `Bring it in quietly under ${a} at the start of a phrase, ${noBass}.`,
-      `After ${half} beats, release the loop. At the next phrase, ${swapBass}.`,
+      `After ${half} beats, on beat 1 of a phrase, release the loop and ${swapBass}. Then fade ${a} out.`,
     ],
   },
   "drum-bed": {
@@ -136,11 +143,11 @@ const mixTypes = {
     ],
   },
   "late-bass-swap": {
-    name: "Late bass swap",
+    name: "Smooth blend",
     kind: "safe",
     tempo: CLOSE,
     key: MATCH,
-    energy: UP_OR_STEADY,
+    energy: ANY_ENERGY,
     join: "blend",
     vocalsMayOverlap: true,
     lines: ({ b }) => [
@@ -149,10 +156,9 @@ const mixTypes = {
       `Let ${b} creep in, and save its bass for the switch.`,
     ],
     steps: ({ a, exit, half, b, noBass, swapBass }) => [
-      `Start ${b} ${exit}, ${noBass}.`,
-      `Blend for ${half} beats while ${a} keeps the bass.`,
-      `On the next strong beat, ${swapBass}.`,
-      `Fade ${a} out over the next ${half} beats.`,
+      `Set a hot cue on the first beat of ${b}'s intro, and get it ready ${noBass}.`,
+      `On beat 1, ${exit}, hit the cue. Bring ${b}'s fader up over ${half / 4} bars.`,
+      `On beat 1 after those ${half / 4} bars, ${swapBass}. Fade ${a} out over the next ${half / 4} bars, looping its beat if the song runs out.`,
     ],
   },
   "filter-handoff": {
@@ -230,35 +236,34 @@ const mixTypes = {
     steps: ({ a, b, grooveLoop, noBass, swapBass }) => [
       `Loop ${grooveLoop} beats of ${b}'s drum intro and mix it in, ${noBass}.`,
       `Let ${a} finish its phrase over the top.`,
-      `At the start of the next phrase, release the loop and ${swapBass}.`,
+      `On beat 1 of the next phrase, release the loop and ${swapBass}. Fade ${a} out before ${b}'s melody comes in.`,
     ],
   },
   "layer-by-layer": {
     name: "Layer by layer",
     kind: "safe",
     tempo: CLOSE,
-    key: MATCH_OR_LIFT,
+    key: MATCH,
     energy: STEADY,
     controls: ["mid-eq"],
     join: "blend",
     vocalsMayOverlap: true,
     lines: ({ a, b }) => [
       `Trade the songs one EQ knob at a time.`,
-      `Swap mids, then highs, then bass.`,
+      `Swap highs, then mids, then bass.`,
       `Take ${a} apart while you build ${b}.`,
     ],
     steps: ({ a, b, exit, half, swapBass }) => [
-      `Turn ${b}'s low and high EQ knobs all the way left, then start it ${exit}, so only its mids come in.`,
-      `After ${half / 2} beats, turn ${a}'s high EQ knob left and ${b}'s back to the middle.`,
-      `After ${half / 2} more, ${swapBass}.`,
-      `Turn ${a}'s mid EQ knob left last, and fade it out.`,
+      `Turn ${b}'s low and mid EQ knobs all the way left, then start it on beat 1, ${exit}, so only its highs come in.`,
+      `After ${half / 8} bars, swap the mids: turn ${a}'s mid and high EQ knobs left as you turn ${b}'s mid back to the middle.`,
+      `After ${half / 8} more bars, ${swapBass}. Now ${a} is silent, so pull its fader down.`,
     ],
   },
   "shared-breakdown": {
     name: "Shared breakdown",
     kind: "creative",
-    tempo: ["close", "medium", "medium-double", "far"],
-    key: MATCH_OR_LIFT,
+    tempo: ANY_TEMPO,
+    key: MATCH,
     energy: ANY_ENERGY,
     needs: { a: ["breakdown"], b: ["breakdown"] },
     join: "blend",
@@ -278,7 +283,7 @@ const mixTypes = {
     name: "Backwards start",
     kind: "creative",
     tempo: CLOSE,
-    key: ANY_KEY,
+    key: MATCH_OR_LIFT,
     energy: STEADY_OR_DOWN,
     controls: ["beat-jump"],
     needs: { b: ["quiet-intro"] },
@@ -298,19 +303,19 @@ const mixTypes = {
     name: "Hat swap",
     kind: "safe",
     tempo: CLOSE,
-    key: ANY_KEY,
-    energy: STEADY_OR_DOWN,
+    key: MATCH_OR_LIFT,
+    energy: ANY_ENERGY,
     join: "blend",
     vocalsMayOverlap: true,
     lines: ({ a, b }) => [
-      `Clear out ${a}'s hi-hats before ${b}'s come in.`,
+      `Trade ${a}'s hi-hats for ${b}'s, then trade the bass.`,
       `Trade the sparkle first, then the rest.`,
       `Stop the hi-hats from fighting.`,
     ],
-    steps: ({ a, b, exit, noBass, swapBass }) => [
-      `Turn ${a}'s high EQ knob left at the start of a phrase.`,
-      `Start ${b} ${exit}, ${noBass}. Its hi-hats fill the gap.`,
-      `At the next phrase, ${swapBass}. Then fade ${a} out.`,
+    steps: ({ a, b, exit, swapBass }) => [
+      `Turn ${b}'s low and high EQ knobs all the way left, then start it on beat 1, ${exit}.`,
+      `On beat 1 of the next phrase, swap the hi-hats: turn ${a}'s high EQ knob left and ${b}'s back to the middle.`,
+      `One phrase later, ${swapBass}. Then fade ${a} out.`,
     ],
   },
   "one-note-bridge": {
@@ -318,9 +323,10 @@ const mixTypes = {
     kind: "creative",
     tempo: CLOSE,
     key: ["lift", "clash"],
-    energy: ANY_ENERGY,
+    energy: UP_OR_STEADY,
     needs: { a: ["clean-note"] },
     join: "blend",
+    bigMomentOnly: true,
     lines: ({ a, b }) => [
       `Boil ${a} down to one note, then open into ${b}.`,
       `Loop a single sound to hide the key change.`,
@@ -328,8 +334,8 @@ const mixTypes = {
     ],
     steps: ({ a, b }) => [
       `Find one note or chord in ${a} that sounds good over ${b} in your headphones.`,
-      `At the end of a phrase, loop just that beat.`,
-      `Bring ${b} in at the next phrase and fade the loop out.`,
+      `For the last 4 beats of a phrase, loop just that beat.`,
+      `Bring ${b} in on beat 1 and fade the loop out.`,
     ],
   },
 
@@ -342,6 +348,7 @@ const mixTypes = {
     key: ANY_KEY,
     energy: UP,
     join: "cut",
+    bigMomentOnly: true,
     lines: ({ a, b }) => [
       `Squeeze ${a} tighter and tighter, then burst into ${b}.`,
       `Turn ${a}'s last bar into a drum roll for ${b}.`,
@@ -350,7 +357,7 @@ const mixTypes = {
     steps: ({ a, b, thinOut }) => [
       `Set a hot cue on ${b}'s drop. If it has none, use the first chorus.`,
       `Just before a drop or chorus in ${a}, loop 4 beats, then halve it to 2, then 1, ${thinOut} as you go.`,
-      `On the next strong beat, cut ${a} and hit the cue. Then turn ${a}'s knob back to the middle.`,
+      `On beat 1 of the next phrase, cut ${a} and hit the cue. Then turn ${a}'s knob back to the middle.`,
     ],
   },
   "drop-swap": {
@@ -361,6 +368,7 @@ const mixTypes = {
     energy: UP_OR_STEADY,
     needs: { a: ["build-up"], b: ["build-up"] },
     join: "blend",
+    bigMomentOnly: true,
     vocalsMayOverlap: true,
     lines: ({ a, b }) => [
       `Build up ${a}, drop ${b}.`,
@@ -378,9 +386,10 @@ const mixTypes = {
     kind: "creative",
     tempo: CLOSE,
     key: MATCH,
-    energy: STEADY,
+    energy: UP_OR_STEADY,
     needs: { a: ["build-up"], b: ["build-up"] },
     join: "blend",
+    bigMomentOnly: true,
     vocalsMayOverlap: true,
     showpiece: true,
     lines: ({ a, b }) => [
@@ -402,6 +411,7 @@ const mixTypes = {
     energy: UP_OR_STEADY,
     needs: { a: ["hook"] },
     join: "blend",
+    bigMomentOnly: true,
     lines: ({ a, b }) => [
       `Flick ${a}'s vocal in and out over ${b}'s drop.`,
       `Don't let ${a} go quietly.`,
@@ -418,9 +428,10 @@ const mixTypes = {
     kind: "creative",
     tempo: CLOSE,
     key: MATCH,
-    energy: STEADY,
+    energy: UP_OR_STEADY,
     needs: { a: ["build-up"], b: ["build-up"] },
     join: "cut",
+    bigMomentOnly: true,
     lines: ({ a, b }) => [
       `Make ${a} and ${b} take turns.`,
       `Ping-pong between the two drops.`,
@@ -447,7 +458,7 @@ const mixTypes = {
     steps: ({ a, b }) => [
       `Set a hot cue on a big, recognizable moment in ${b}.`,
       `Count ${a}'s phrase to the end.`,
-      `Hit the cue on the first beat and snap the crossfader across.`,
+      `On beat 1 of the next phrase, hit the cue and slide the crossfader across in one move.`,
     ],
   },
   "filter-riser": {
@@ -458,6 +469,7 @@ const mixTypes = {
     energy: UP,
     controls: ["filter"],
     join: "cut",
+    bigMomentOnly: true,
     lines: ({ a, b }) => [
       `Sweep ${a} up into thin air, then bring ${b} in full.`,
       `Use the filter as a build-up.`,
@@ -466,7 +478,7 @@ const mixTypes = {
     steps: ({ a, b, filterKnob }) => [
       `Set a hot cue on ${b}'s drop. If it has none, use the first chorus.`,
       `Over the last 8 bars of ${a}'s phrase, slowly turn its ${filterKnob} to the right, to about 2 o'clock.`,
-      `Cut ${a} on the first beat and start ${b} at full sound. Then turn ${a}'s knob back to the middle.`,
+      `Cut ${a} on beat 1 of the next phrase and start ${b} at full sound. Then turn ${a}'s knob back to the middle.`,
     ],
   },
   "one-beat-blackout": {
@@ -476,6 +488,7 @@ const mixTypes = {
     key: ANY_KEY,
     energy: UP,
     join: "stop",
+    bigMomentOnly: true,
     lines: ({ b }) => [
       `Go silent for a beat, then hit ${b}.`,
       `Let the silence do the work.`,
@@ -483,26 +496,27 @@ const mixTypes = {
     ],
     steps: ({ a, b }) => [
       `Set a hot cue on ${b}'s drop. If it has none, use the first chorus.`,
-      `Cut ${a}'s fader just before the last beat of its phrase.`,
-      `Leave that beat empty, then hit ${b} on the next one.`,
+      `Cut ${a}'s fader right as the last beat of its phrase would hit.`,
+      `Leave that beat empty, then hit the cue on beat 1.`,
     ],
   },
   "chorus-handover": {
     name: "Chorus handover",
     kind: "creative",
-    tempo: NOT_FAR,
+    tempo: ANY_TEMPO,
     key: ANY_KEY,
     energy: UP_OR_STEADY,
     join: "cut",
+    notForEasyPairs: true,
     lines: ({ a, b }) => [
       `Let ${a} have its big moment, then pass the mic to ${b}.`,
       `Leave ${a} at its peak, not its outro.`,
-      `End ${a}'s chorus on ${b}'s first verse.`,
+      `Go from ${a}'s chorus straight into ${b}'s.`,
     ],
     steps: ({ a, b }) => [
-      `Set a hot cue where ${b}'s first verse or main section starts.`,
+      `Set a hot cue on beat 1 of ${b}'s first chorus or drop, so the energy doesn't dip.`,
       `Let ${a} play its chorus or drop all the way through.`,
-      `Start ${b} from the cue as that section ends, and switch quickly.`,
+      `On beat 1 right after it ends, hit the cue and slide the crossfader across in one move.`,
     ],
   },
   "fader-tease": {
@@ -518,9 +532,9 @@ const mixTypes = {
       `Chop ${b} in, pull it back, then let it go.`,
     ],
     steps: ({ a, b }) => [
-      `Start ${b} in time with ${a}, with its fader up and the crossfader on ${a}.`,
+      `Start ${b} on beat 1 of a phrase in ${a}, with its fader up and the crossfader on ${a}.`,
       `Near the end of the phrase, tap the crossfader toward ${b} for a beat at a time.`,
-      `Switch to ${b} fully when the next phrase starts.`,
+      `On beat 1 of the next phrase, slide the crossfader all the way to ${b}.`,
     ],
   },
   "drop-on-the-four": {
@@ -550,6 +564,7 @@ const mixTypes = {
     energy: UP_OR_STEADY,
     controls: ["echo"],
     join: "cut",
+    bigMomentOnly: true,
     lines: ({ a }) => [
       `Make them think ${a} is over, then bring it back once.`,
       `Fade ${a} into echo, return, then switch.`,
@@ -576,9 +591,9 @@ const mixTypes = {
       `Glitch out of ${a}.`,
     ],
     steps: ({ a, b, roll, rollPads }) => [
-      `Find a ${roll}-beat roll ${rollPads}.`,
+      `Set a hot cue on beat 1 of ${b}'s main section, and find a ${roll}-beat roll ${rollPads}.`,
       `Hold it for the last beat of ${a}'s phrase.`,
-      `Let go and cut to ${b} on the first beat.`,
+      `On beat 1, let go, hit the cue and slide the crossfader across in one move.`,
     ],
   },
   "drum-fill-bridge": {
@@ -596,8 +611,8 @@ const mixTypes = {
     ],
     steps: ({ a, b }) => [
       `Set a hot cue on a drum fill in ${a}, and another on ${b}'s main section.`,
-      `Trigger the fill at the end of ${a}'s phrase.`,
-      `Cut to ${b} as the fill finishes.`,
+      `Trigger the fill so it ends with ${a}'s phrase.`,
+      `On beat 1, hit ${b}'s cue and slide the crossfader across in one move.`,
     ],
   },
   "noise-riser": {
@@ -608,6 +623,7 @@ const mixTypes = {
     energy: UP,
     controls: ["noise"],
     join: "cut",
+    bigMomentOnly: true,
     lines: ({ a, b }) => [
       `Raise a wall of noise, then cut to ${b}.`,
       `Make your own riser with one knob.`,
@@ -616,7 +632,7 @@ const mixTypes = {
     steps: ({ a, b, noiseKnob }) => [
       `In rekordbox's FX panel, switch the CFX (Sound Color FX) from Filter to Noise. Set a hot cue on ${b}'s drop, or its first chorus if it has none.`,
       `Turn ${a}'s ${noiseKnob} slowly to the right, to about 2 o'clock, over the last 8 bars before the change.`,
-      `Cut ${a} and the noise together, and hit the cue. Then turn ${a}'s knob back to the middle.`,
+      `On beat 1, cut ${a} and the noise together, and hit the cue. Then turn ${a}'s knob back to the middle.`,
     ],
   },
   "filter-wobble": {
@@ -633,9 +649,9 @@ const mixTypes = {
       `Make ${a} breathe before ${b} arrives.`,
     ],
     steps: ({ a, b, filterKnob }) => [
-      `Put one hand on ${a}'s ${filterKnob}.`,
+      `Set a hot cue on beat 1 of ${b}'s main section, and put one hand on ${a}'s ${filterKnob}.`,
       `For the last 8 beats of a phrase, turn it a little left, then a little right, in time with the beat.`,
-      `Return it to the middle and cut to ${b} on the next phrase.`,
+      `On beat 1 of the next phrase, hit the cue and slide the crossfader across. Then turn the knob back to the middle.`,
     ],
   },
 
@@ -649,6 +665,7 @@ const mixTypes = {
     energy: ANY_ENERGY,
     controls: ["echo"],
     join: "stop",
+    notForEasyPairs: true,
     lines: ({ a, b }) => [
       `Let ${a} echo away and start ${b} clean.`,
       `Throw ${a}'s last word into an echo.`,
@@ -657,7 +674,7 @@ const mixTypes = {
     steps: ({ a, b, echoSetup }) => [
       `${echoSetup}.`,
       `On a clear vocal or hit at the end of a phrase in ${a}, turn the echo on, then pull the fader down so only the tail is left.`,
-      `Start ${b} at its own tempo from a hot cue. Turn the echo off once the tail is gone.`,
+      `After 8 beats, start ${b} at its own tempo from a hot cue. Turn the echo off once the tail is gone.`,
     ],
   },
   "reverb-wash": {
@@ -669,6 +686,7 @@ const mixTypes = {
     controls: ["reverb"],
     needs: { b: ["quiet-intro"] },
     join: "stop",
+    notForEasyPairs: true,
     lines: ({ a, b }) => [
       `Dissolve ${a} into a cloud and let ${b} rise out of it.`,
       `Wash ${a} out and reset the room.`,
@@ -688,6 +706,7 @@ const mixTypes = {
     energy: STEADY_OR_DOWN,
     needs: { a: ["breakdown"] },
     join: "blend",
+    handlesTempo: true,
     vocalsMayOverlap: true,
     lines: ({ a, b }) => [
       `Change tempo while nobody can hear a beat.`,
@@ -707,16 +726,17 @@ const mixTypes = {
     key: MATCH_OR_LIFT,
     energy: ANY_ENERGY,
     join: "blend",
+    handlesTempo: true,
     vocalsMayOverlap: true,
     lines: ({ aBpm, bBpm }) => [
       `Drive both songs from ${aBpm} to ${bBpm} together.`,
       `Move the whole room to ${bBpm} without a cut.`,
       `Change speed in plain sight.`,
     ],
-    steps: ({ a, b, aBpm, bBpm, whole, grooveLoop, keyLock }) => [
+    steps: ({ a, b, aBpm, bBpm, grooveLoop, keyLock }) => [
       `Set the tempo range to wide on both decks and turn on ${keyLock} too.`,
       `Turn on sync so ${b} starts at ${aBpm} BPM. Loop ${grooveLoop} beats of ${a}'s groove and blend ${b} in.`,
-      `Make ${b} the master deck and move its tempo slowly to ${bBpm} BPM over ${whole} beats, so ${a} follows. Then fade ${a} out.`,
+      `Make ${b} the master deck and move its tempo slowly to ${bBpm} BPM over at least 16 bars, so ${a} follows. Then fade ${a} out.`,
     ],
   },
   "smart-fader-glide": {
@@ -727,6 +747,7 @@ const mixTypes = {
     energy: ANY_ENERGY,
     controls: ["smart-fader"],
     join: "blend",
+    handlesTempo: true,
     vocalsMayOverlap: true,
     lines: ({ b, aBpm, bBpm }) => [
       `Let the controller carry the tempo from ${aBpm} to ${bBpm}.`,
@@ -747,6 +768,8 @@ const mixTypes = {
     energy: UP,
     needs: { a: ["build-up"] },
     join: "cut",
+    handlesTempo: true,
+    bigMomentOnly: true,
     lines: ({ a, b, aBpm, bBpm }) => [
       `Use ${a}'s build-up to launch ${b}'s drop.`,
       `Build at ${aBpm}, land at ${bBpm}.`,
@@ -783,6 +806,7 @@ const mixTypes = {
     key: ANY_KEY,
     energy: UP_OR_STEADY,
     join: "stop",
+    bigMomentOnly: true,
     showpiece: true,
     lines: ({ a, b }) => [
       `Rewind ${a} and launch ${b}.`,
@@ -791,8 +815,8 @@ const mixTypes = {
     ],
     steps: ({ a, b }) => [
       `Set a hot cue on a big moment in ${b}.`,
-      `On the last beat of ${a}'s phrase, flick the top of the jog wheel backwards, then cut the fader.`,
-      `Hit ${b} on the next beat.`,
+      `On beat 3 of the last bar in ${a}'s phrase, flick the top of the jog wheel backwards, then cut the fader.`,
+      `Hit ${b} on the next beat 1.`,
     ],
   },
   "half-time-flip": {
@@ -808,9 +832,9 @@ const mixTypes = {
       `Same pulse, completely different speed.`,
     ],
     steps: ({ a, b }) => [
-      `Line up the first beat of a bar in both songs. One slow bar lasts as long as two fast ones.`,
+      `Set a hot cue on beat 1 of ${b}'s main section. One slow bar lasts as long as two fast ones.`,
       `Loop the last 2 beats of ${a}'s phrase while you get ready.`,
-      `Cut to ${b} at the start of its next phrase.`,
+      `On beat 1 of the next phrase, hit the cue and slide the crossfader across in one move.`,
     ],
   },
   "double-time-tease": {
@@ -818,7 +842,7 @@ const mixTypes = {
     kind: "creative",
     tempo: ["double"],
     key: MATCH,
-    energy: UP_OR_STEADY,
+    energy: UP,
     needs: { b: ["drums-only"] },
     join: "blend",
     lines: ({ b }) => [
@@ -840,6 +864,8 @@ const mixTypes = {
     energy: UP,
     needs: { a: ["breakdown"] },
     join: "cut",
+    handlesTempo: true,
+    bigMomentOnly: true,
     lines: ({ a, b }) => [
       `Stretch ${a}'s breakdown until they're begging for the beat.`,
       `Hold the quiet part, then answer with ${b}.`,
@@ -859,6 +885,7 @@ const mixTypes = {
     energy: ANY_ENERGY,
     needs: { a: ["drums-only"] },
     join: "blend",
+    handlesTempo: true,
     lines: ({ a, b, target }) => [
       `Loop ${a} and slide it to ${target}.`,
       `Bend ${a} until it runs at ${b}'s speed.`,
@@ -874,10 +901,11 @@ const mixTypes = {
     name: "Hidden gear change",
     kind: "creative",
     tempo: ["medium", "medium-double"],
-    key: ANY_KEY,
+    key: MATCH_OR_LIFT,
     energy: ANY_ENERGY,
     needs: { a: ["breakdown"] },
     join: "blend",
+    handlesTempo: true,
     vocalsMayOverlap: true,
     lines: ({ a, b }) => [
       `Change speed while the drums are out.`,
@@ -886,7 +914,7 @@ const mixTypes = {
     ],
     steps: ({ a, b, target }) => [
       `Wait for the moment in ${a} when the drums drop out.`,
-      `Just before they return, move ${a}'s tempo to ${target}.`,
+      `Move ${a}'s tempo to ${target}, and finish before they return.`,
       `With both songs lined up, bring ${b} in at the next phrase.`,
     ],
   },
@@ -896,13 +924,12 @@ const mixTypes = {
   "low-sink": {
     name: "Low sink",
     kind: "safe",
-    tempo: CLOSE_TO_MEDIUM,
-    key: ANY_KEY,
+    tempo: CLOSE,
+    key: MATCH_OR_LIFT,
     energy: DOWN,
     controls: ["filter"],
     join: "blend",
     vocalsMayOverlap: true,
-    needsSameTempo: true,
     lines: ({ a, b }) => [
       `Sink ${a} underwater and let ${b} surface.`,
       `Muffle ${a} until only ${b} is clear.`,
@@ -911,7 +938,7 @@ const mixTypes = {
     steps: ({ a, b, filterKnob, noBass }) => [
       `Turn ${a}'s ${filterKnob} slowly to the left over 16 beats, so the highs disappear.`,
       `Start ${b}'s intro at the next phrase, ${noBass}.`,
-      `Cut ${a} completely, then turn ${b}'s low EQ knob and ${a}'s filter back to the middle.`,
+      `On beat 1 of the phrase after that, cut ${a} completely, then turn ${b}'s low EQ knob and ${a}'s filter back to the middle.`,
     ],
   },
   "beatless-reset": {
@@ -942,6 +969,7 @@ const mixTypes = {
     key: ANY_KEY,
     energy: STEADY_OR_DOWN,
     join: "stop",
+    notForEasyPairs: true,
     lines: ({ a, b }) => [
       `Let ${a} have its ending, then start ${b} right on time.`,
       `No tricks: ${a} ends, ${b} begins.`,
@@ -949,8 +977,8 @@ const mixTypes = {
     ],
     steps: ({ a, b }) => [
       `Let ${a} play to the end of its last phrase.`,
-      `Cue ${b} at its first strong beat.`,
-      `Start ${b} exactly where ${a}'s next phrase would begin.`,
+      `Set a hot cue on beat 1 of ${b}'s first strong section.`,
+      `Hit the cue exactly where ${a}'s next phrase would begin.`,
     ],
   },
   "diy-breakdown": {
@@ -961,6 +989,7 @@ const mixTypes = {
     energy: STEADY_OR_DOWN,
     controls: ["filter", "reverb"],
     join: "blend",
+    notForEasyPairs: true,
     vocalsMayOverlap: true,
     needsSameTempo: true,
     lines: ({ a, b }) => [
@@ -970,9 +999,9 @@ const mixTypes = {
     ],
     steps: ({ a, b, filterKnob, reverbSetup, reverbHalf }) => [
       `${reverbSetup}.`,
-      `At the start of a phrase, turn ${a}'s ${filterKnob} to the right until the bass is gone.`,
-      `Then ${reverbHalf} and let ${a} float for 8 beats.`,
-      `Bring ${b} in on the next phrase and fade ${a} away. Then turn the reverb off and ${a}'s filter back to the middle.`,
+      `On beat 1 of ${a}'s last phrase, start turning ${a}'s ${filterKnob} to the right until the bass is gone.`,
+      `For the last 16 beats, ${reverbHalf} and let ${a} float.`,
+      `Bring ${b} in on beat 1 of the next phrase and fade ${a} away. Then turn the reverb off and ${a}'s filter back to the middle.`,
     ],
   },
 } satisfies Record<string, MixType>;

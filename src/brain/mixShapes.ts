@@ -85,8 +85,8 @@ const shapes: Record<MixId, (lengths: Lengths) => MixShape> = {
   "late-bass-swap": ({ half }) =>
     shape(
       [before, fade(40, 40 + half)],
-      [part(40 - half, 40, "mh"), after],
-      [[1, 40 - half, "Start"], [3, 40, "Swap bass"], [4, 40 + half, "Faded out"]],
+      [part(40 - half, 40, "mh", [0, 1]), after],
+      [[2, 40 - half, "Start"], [3, 40, "Swap bass"], [3, 40 + half, "Faded out"]],
     ),
   "filter-handoff": ({ half }) =>
     shape(
@@ -115,9 +115,9 @@ const shapes: Record<MixId, (lengths: Lengths) => MixShape> = {
     ),
   "layer-by-layer": ({ half }) =>
     shape(
-      [part(0, 40 - half / 2), part(40 - half / 2, 40, "lm"), fade(40, 40 + half / 2, "m")],
-      [part(40 - half, 40 - half / 2, "m"), part(40 - half / 2, 40, "mh"), after],
-      [[1, 40 - half, "Mids in"], [2, 40 - half / 2, "Swap highs"], [3, 40, "Swap bass"], [4, 40 + half / 2, "Faded out"]],
+      [part(0, 40 - half / 2), part(40 - half / 2, 40, "l")],
+      [part(40 - half, 40 - half / 2, "h"), part(40 - half / 2, 40, "mh"), after],
+      [[1, 40 - half, "Highs in"], [2, 40 - half / 2, "Swap mids"], [3, 40, "Swap bass"]],
     ),
   "shared-breakdown": () =>
     shape(
@@ -129,15 +129,16 @@ const shapes: Record<MixId, (lengths: Lengths) => MixShape> = {
     shape([before, fade(40, 44)], [part(8, 40, "m", [0, 1]), after], [[3, 8, "Intro in"], [3, 40, "Drums arrive"]]),
   "hat-swap": () =>
     shape(
-      [part(0, 8), part(8, 40, "lm"), fade(40, 56, "m")],
-      [part(24, 40, "mh"), after],
-      [[1, 8, "Hi-hats out"], [2, 24, "Start"], [3, 40, "Swap bass"]],
+      [part(0, 40), part(40, 72, "lm"), fade(72, 88, "m")],
+      [part(8, 40, "m"), part(40, 72, "mh"), part(72, 112)],
+      [[1, 8, "Start"], [2, 40, "Swap hi-hats"], [3, 72, "Swap bass"]],
+      { beats: 112, change: 72 },
     ),
   "one-note-bridge": () =>
     shape(
-      [part(0, 8), loop(8, 40, 1, "m"), fade(40, 48, "m")],
+      [part(0, 36), loop(36, 40, 1, "m"), fade(40, 48, "m")],
       [after],
-      [[2, 8, "Loop one beat"], [3, 40, "Bring in"]],
+      [[2, 36, "Loop one beat"], [3, 40, "Bring in"]],
     ),
 
   // ---- Punchy ----
@@ -228,12 +229,12 @@ const shapes: Record<MixId, (lengths: Lengths) => MixShape> = {
       [part(24, 40, "m", [0.4, 1]), after],
       [[1, 8, "Drums stop"], [2, 24, "Start"], [3, 40, "Mute"]],
     ),
-  "tempo-ride": ({ whole, grooveLoop }) =>
+  "tempo-ride": ({ grooveLoop }) =>
     shape(
-      [part(0, 8), loop(8, 24 + whole, grooveLoop), fade(24 + whole, 40 + whole, "lmh")],
-      [part(8, 24, "lmh", [0, 1]), part(24, 56 + whole)],
-      [[2, 8, "Blend in"], [3, 24, "Ride the tempo"], [3, 24 + whole, "Fade out"]],
-      { beats: 56 + whole, change: 24 + whole },
+      [part(0, 8), loop(8, 88, grooveLoop), fade(88, 104, "lmh")],
+      [part(8, 24, "lmh", [0, 1]), part(24, 120)],
+      [[2, 8, "Blend in"], [3, 24, "Ride the tempo"], [3, 88, "Fade out"]],
+      { beats: 120, change: 88 },
     ),
   "smart-fader-glide": ({ half }) =>
     shape(
@@ -246,7 +247,7 @@ const shapes: Record<MixId, (lengths: Lengths) => MixShape> = {
     shape([part(0, 40, "mh", [0.4, 1])], [after], [[2, 8, "Build up"], [3, 40, "Cut and hit"]]),
   "vinyl-brake": () =>
     shape([part(0, 39), fade(39, 41, "lm")], [part(41, LENGTH)], [[2, 39, "Stop, then start"]], { change: 39 }),
-  spinback: () => shape([part(0, 39), loop(39, 40, 0.5, "h")], [after], [[2, 39, "Spin, then hit"]], { change: 39 }),
+  spinback: () => shape([part(0, 38), loop(38, 40, 0.5, "h")], [after], [[2, 38, "Spin"], [3, 40, "Hit the cue"]]),
   "half-time-flip": () =>
     shape([part(0, 8), loop(8, 40, 2)], [after], [[2, 8, "Loop 2 beats"], [3, 40, "Cut"]]),
   "double-time-tease": () =>
