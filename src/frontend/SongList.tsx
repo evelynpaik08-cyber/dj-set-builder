@@ -11,10 +11,12 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { useRef, useState } from "react";
 import type { Song } from "@/shared/song";
 import { Cover } from "./Cover";
 import type { Rating } from "./Guide";
-import { DragIcon, LockIcon, ShuffleIcon, UndoIcon } from "./icons";
+import { DragIcon, EditIcon, LockIcon, ShuffleIcon, UndoIcon } from "./icons";
+import { SongEditor, type SongDetails } from "./SongEditor";
 
 /** 212000 becomes "3:32". */
 const length = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor((ms % 60_000) / 1000)).padStart(2, "0")}`;
@@ -32,13 +34,14 @@ type Props = {
   /** The ids of songs that stay put when the rest are reshuffled. */
   locked: string[];
   onLock: (id: string) => void;
+  onEdit: (id: string, details: SongDetails) => void;
   onReshuffle: () => void;
   /** Missing when the order hasn't changed. */
   onUndo: (() => void) | undefined;
 };
 
 const row =
-  "grid pr-1 grid-cols-[2.5rem_3rem_minmax(0,1fr)_5.25rem_2.75rem] md:px-4 md:grid-cols-[2rem_2.25rem_2.25rem_minmax(0,5fr)_minmax(0,3fr)_3.5rem_6rem_4.5rem_4.5rem_5rem_2.5rem]";
+  "grid pr-1 grid-cols-[2.5rem_3rem_minmax(0,1fr)_5.25rem_2.25rem_2.25rem] md:px-4 md:grid-cols-[2rem_2.25rem_2.25rem_minmax(0,5fr)_minmax(0,3fr)_3.5rem_6rem_4.5rem_4.5rem_5rem_2rem_2rem]";
 
 const cell = "flex min-w-0 items-center px-2";
 
@@ -59,25 +62,36 @@ type RowProps = {
   locked: boolean;
   onPick: () => void;
   onLock: () => void;
+  editing: boolean;
+  /** Opens or closes the details. */
+  onOpen: (open: boolean) => void;
+  onEdit: (details: SongDetails) => void;
 };
 
-function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, onLock }: RowProps) {
+function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, onLock, editing, onOpen, onEdit }: RowProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: song.id,
+    disabled: editing,
   });
+  const pencil = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    onOpen(false);
+    pencil.current?.focus();
+  };
   const tint = playing && ownTint;
   return (
     <li
       ref={setNodeRef}
       data-spot={place}
       aria-current={playing === "now" ? "true" : undefined}
-      className={`${row} relative scroll-mt-8 h-13 text-[15px] md:h-8 ${isDragging ? "z-20 bg-key-high" : "hover:bg-key"}`}
+      className={`relative scroll-mt-8 max-md:scroll-mb-24 ${isDragging ? "z-20 bg-key-high" : editing ? "bg-key" : "hover:bg-key"}`}
       style={{
         backgroundColor: tint && !isDragging ? `color-mix(in oklab, ${tint} 28%, #000)` : undefined,
         transform: CSS.Translate.toString(transform),
         transition: [transition, "background-color 150ms"].filter(Boolean).join(", "),
       }}
     >
+      <div className={`${row} relative h-13 text-[15px] md:h-8`}>
       {/* Only the handle drags, so scrolling and clicking never move a song by accident. */}
       <button
         ref={setActivatorNodeRef}
@@ -139,6 +153,28 @@ function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, 
       >
         <LockIcon shut={locked} />
       </button>
+      <button
+        ref={pencil}
+        type="button"
+        onClick={() => onOpen(!editing)}
+        aria-expanded={editing}
+        aria-label={`Edit ${song.title}`}
+        title="Edit BPM, key, energy and parts"
+        className={`relative z-10 grid cursor-pointer place-items-center transition-colors duration-150 hover:text-ink focus-visible:-outline-offset-2 ${editing ? "text-ink" : "text-[#767676]"}`}
+      >
+        <EditIcon />
+      </button>
+      </div>
+      {editing && (
+        <SongEditor
+          song={song}
+          onCancel={close}
+          onSave={(details) => {
+            onEdit(details);
+            close();
+          }}
+        />
+      )}
     </li>
   );
 }
@@ -146,7 +182,9 @@ function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, 
 /** Songs only move up and down. */
 const upAndDown: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 
-export function SongList({ songs, spot, tints, ratings, onPick, onMove, locked, onLock, onReshuffle, onUndo }: Props) {
+export function SongList({ songs, spot, tints, ratings, onPick, onMove, locked, onLock, onEdit, onReshuffle, onUndo }: Props) {
+  /** The song whose details are open. */
+  const [editing, setEditing] = useState<string>();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -233,6 +271,9 @@ export function SongList({ songs, spot, tints, ratings, onPick, onMove, locked, 
                 locked={locked.includes(song.id)}
                 onPick={() => onPick(i)}
                 onLock={() => onLock(song.id)}
+                editing={editing === song.id}
+                onOpen={(open) => setEditing(open ? song.id : undefined)}
+                onEdit={(details) => onEdit(song.id, details)}
               />
             ))}
           </ol>

@@ -6,7 +6,7 @@ import { keyMove, shiftToFit, tempoMatch } from "./match";
 import { MIX_IDS, MIX_TYPES, type MixId } from "./mixTypes";
 import { suggestOrder } from "./order";
 import { SHAPES, type Shape } from "./shapes";
-import { pairId, shortTitle, suggestTips, switchTip, updateTips, type Tip } from "./tips";
+import { editTips, pairId, shortTitle, suggestTips, switchTip, updateTips, type Tip } from "./tips";
 
 const flx4 = gearFor("ddj-flx4");
 const basic = otherGear();
@@ -335,5 +335,24 @@ describe("updateTips", () => {
     for (const pair of Object.keys(start)) expect(moved[pair]).toBe(start[pair]);
     expect(moved[pairId(a, c)]).toBeDefined();
     expect(moved[pairId(d, b)]).toBeDefined();
+  });
+});
+
+describe("editTips", () => {
+  const [a, b, c, d] = ["a", "b", "c", "d"].map((id) => song(id));
+  const blend = switchTip(a, b, "hat-swap", { gear: flx4, shown: MIX_IDS.filter((id) => id !== "late-bass-swap") });
+  const start = { ...updateTips([a, b, c, d], {}, { gear: flx4 }), [pairId(a, b)]: blend };
+
+  test("keeps a mix that still fits, and leaves other pairs alone", () => {
+    expect(blend.mix).toBe("late-bass-swap");
+    const edited = editTips([a, { ...b, bpm: 129 }, c, d], start, "b", { gear: flx4 });
+    expect(edited[pairId(a, b)].mix).toBe("late-bass-swap");
+    expect(edited[pairId(c, d)]).toBe(start[pairId(c, d)]);
+  });
+
+  test("replaces a mix that no longer fits", () => {
+    const edited = editTips([a, { ...b, bpm: 100, key: "Eb major" }, c, d], start, "b", { gear: flx4 });
+    expect(edited[pairId(a, b)].mix).not.toBe("late-bass-swap");
+    expect(edited[pairId(a, b)].why).not.toMatch(/undefined|NaN/);
   });
 });

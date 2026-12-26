@@ -5,13 +5,14 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { otherGear } from "@/brain/gear";
 import { reshuffle } from "@/brain/order";
 import type { Shape } from "@/brain/shapes";
-import { pairId, songNames, switchTip, updateTips, type Tip } from "@/brain/tips";
+import { editTips, pairId, songNames, switchTip, updateTips, type Tip } from "@/brain/tips";
 import type { Song } from "@/shared/song";
 import { BeatRows } from "./BeatRows";
 import { EnergyMeter } from "./EnergyMeter";
 import { Guide, type Rating } from "./Guide";
 import { BackIcon } from "./icons";
 import { Logo } from "./Logo";
+import type { SongDetails } from "./SongEditor";
 import { SongList } from "./SongList";
 import { Turntable } from "./Turntable";
 import { useSwipe } from "./useSwipe";
@@ -45,7 +46,7 @@ export function SetScreen({ name, shape, songs: suggested, tips: firstTips }: Pr
   /** The ids of songs that stay in their spots when the rest are reshuffled. */
   const [locked, setLocked] = useState<string[]>([]);
   /** The orders before each change, newest last, so a change can be undone. */
-  const [earlier, setEarlier] = useState<{ songs: Song[]; byHand: boolean }[]>([]);
+  const [earlier, setEarlier] = useState<{ ids: string[]; byHand: boolean }[]>([]);
   /** Every order that reshuffling started from or gave, so the next one is new. */
   const [seen, setSeen] = useState<string[][]>([]);
   const list = useRef<HTMLDivElement>(null);
@@ -121,17 +122,18 @@ export function SetScreen({ name, shape, songs: suggested, tips: firstTips }: Pr
     setPlace({ spot: to, from: to });
   };
 
+  const ids = songs.map((song) => song.id);
+
   const moveSong = (start: number, end: number) => {
-    setEarlier([...earlier, { songs, byHand: true }]);
+    setEarlier([...earlier, { ids, byHand: true }]);
     reorder(arrayMove(songs, start, end), true);
   };
 
   const reshuffleSongs = () => {
-    const ids = (order: Song[]) => order.map((song) => song.id);
-    const alreadyShown = [...seen, ids(songs)];
+    const alreadyShown = [...seen, ids];
     const moved = reshuffle(songs, { shape, lockedIds: locked, alreadyShown });
-    setSeen([...alreadyShown, ids(moved)]);
-    setEarlier([...earlier, { songs, byHand: false }]);
+    setSeen([...alreadyShown, moved.map((song) => song.id)]);
+    setEarlier([...earlier, { ids, byHand: false }]);
     reorder(moved, false);
   };
 
@@ -139,7 +141,20 @@ export function SetScreen({ name, shape, songs: suggested, tips: firstTips }: Pr
     const before = earlier.at(-1);
     if (!before) return;
     setEarlier(earlier.slice(0, -1));
-    reorder(before.songs, before.byHand);
+    // Only the order goes back. Corrections to songs stay.
+    reorder(before.ids.map((id) => songs[ids.indexOf(id)]), before.byHand);
+  };
+
+  const editSong = (id: string, details: SongDetails) => {
+    const edited = songs.map((song) => (song.id === id ? { ...song, ...details } : song));
+    const nextTips = editTips(edited, tips, id, { gear, shown });
+    const changed = Object.keys(nextTips).filter((pair) => tips[pair]?.mix !== nextTips[pair].mix);
+    setSongs(edited);
+    setTips(nextTips);
+    setShown([...shown, ...changed.map((pair) => nextTips[pair].mix)]);
+    // A new mix hasn't been practiced yet. Earlier mixes may not fit the corrected song.
+    setRatings({ ...ratings, ...Object.fromEntries(changed.map((pair) => [pair, undefined])) });
+    setReplaced(Object.fromEntries(Object.entries(replaced).filter(([pair]) => !pair.split(" ").includes(id))));
   };
 
   const toggleLock = (id: string) =>
@@ -250,6 +265,7 @@ export function SetScreen({ name, shape, songs: suggested, tips: firstTips }: Pr
           onMove={moveSong}
           locked={locked}
           onLock={toggleLock}
+          onEdit={editSong}
           onReshuffle={reshuffleSongs}
           onUndo={earlier.length ? undoOrder : undefined}
         />
