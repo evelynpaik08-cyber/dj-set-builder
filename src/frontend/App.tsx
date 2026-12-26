@@ -11,11 +11,20 @@ import type { Loaded } from "./loadPlaylist";
 import { SetScreen } from "./SetScreen";
 import { SetupScreen, type Wishes } from "./SetupScreen";
 import type { SongDetails } from "./SongEditor";
+import { playlistAddress } from "./Spotify";
 
-type Playlist = { name: string; songs: Song[]; notice?: string };
+type Playlist = {
+  songs: Song[];
+  /** The playlist's page on Spotify. The sample playlist has none. */
+  address?: string;
+  notice?: string;
+};
+
+/** Its songs are made up, so their links lead nowhere. */
+const SAMPLE: Playlist = { songs: testPlaylist.map((song) => ({ ...song, link: null })) };
 
 /** A new number each time, so the set screen starts over with every new set. */
-type MadeSet = { number: number; name: string; shape: Wishes["shape"]; songs: Song[]; tips: Tip[] };
+type MadeSet = { number: number; address?: string; shape: Wishes["shape"]; songs: Song[]; tips: Tip[] };
 
 const NO_WISHES: Wishes = { mustPlays: [], minutes: DEFAULT_MINUTES, shape: "slow-build" };
 
@@ -53,7 +62,7 @@ export function App() {
     }
     // Nobody has picked a board yet, so tips use only controls that every board has.
     const tips = suggestTips(songs, { gear: otherGear() });
-    setSet({ number: (set?.number ?? 0) + 1, name: playlist.name, shape: wishes.shape, songs, tips });
+    setSet({ number: (set?.number ?? 0) + 1, address: playlist.address, shape: wishes.shape, songs, tips });
     setScreen("set");
     window.scrollTo({ top: 0 });
   };
@@ -62,8 +71,8 @@ export function App() {
     <>
       {screen === "load" && (
         <LoadScreen
-          onLoad={(loaded) => open({ name: "Spotify playlist", songs: loaded.songs, notice: noticeFor(loaded) })}
-          onSample={() => open({ name: "Sample playlist", songs: testPlaylist })}
+          onLoad={(loaded, link) => open({ songs: loaded.songs, address: playlistAddress(link), notice: noticeFor(loaded) })}
+          onSample={() => open(SAMPLE)}
           onBack={playlist && (() => setScreen("setup"))}
         />
       )}
@@ -83,7 +92,7 @@ export function App() {
         <Activity mode={screen === "set" ? "visible" : "hidden"}>
           <SetScreen
             key={set.number}
-            name={set.name}
+            address={set.address}
             shape={set.shape}
             songs={set.songs}
             tips={set.tips}

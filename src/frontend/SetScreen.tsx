@@ -11,6 +11,7 @@ import { Guide, type Rating } from "./Guide";
 import { BackIcon } from "./icons";
 import type { SongDetails } from "./SongEditor";
 import { SongList } from "./SongList";
+import { SpotifyLink } from "./Spotify";
 import { BottomBar, HeaderButton, Stage } from "./Stage";
 import { Turntable } from "./Turntable";
 import { useSwipe } from "./useSwipe";
@@ -19,8 +20,8 @@ import { useTints } from "./useTints";
 const gear = otherGear();
 
 type Props = {
-  /** The set's name. */
-  name: string;
+  /** The playlist's page on Spotify, if it has one. */
+  address?: string;
   /** How the energy moves through the set. Reshuffling keeps to it. */
   shape: Shape;
   /** In the suggested order, with at least two songs. */
@@ -33,7 +34,7 @@ type Props = {
   onEdit: (id: string, details: SongDetails) => void;
 };
 
-export function SetScreen({ name, shape, songs: suggested, tips: firstTips, onNewSet, onEdit }: Props) {
+export function SetScreen({ address, shape, songs: suggested, tips: firstTips, onNewSet, onEdit }: Props) {
   const [songs, setSongs] = useState(suggested);
   /** The current transition, and the one shown before it, so records know which way to turn. */
   const [{ spot, from }, setPlace] = useState({ spot: 0, from: 0 });
@@ -192,7 +193,7 @@ export function SetScreen({ name, shape, songs: suggested, tips: firstTips, onNe
       <Stage
         header={
           <>
-            <p className="truncate">{name}</p>
+            {address ? <SpotifyLink href={address} short>Open Spotify</SpotifyLink> : <p className="truncate max-md:hidden">Sample playlist</p>}
             <HeaderButton onClick={onNewSet}>New set</HeaderButton>
           </>
         }

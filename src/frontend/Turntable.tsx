@@ -40,7 +40,13 @@ export function Turntable({ song, tag, tint, turn }: Props) {
             style={{ "--from": `${-110 * turn}deg` } as React.CSSProperties}
           />
           <div className="absolute inset-[32%]">
-            <Cover song={song} />
+            {song.link ? (
+              <a href={song.link} target="_blank" rel="noreferrer" aria-label={`Listen to ${song.title} on Spotify`} title="Listen on Spotify" className="block size-full">
+                <Cover song={song} />
+              </a>
+            ) : (
+              <Cover song={song} />
+            )}
           </div>
         </div>
       </div>

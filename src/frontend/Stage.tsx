@@ -25,11 +25,11 @@ export function Stage({ header, beats, now, next, children, compact = false, tin
       className="stage shrink-0"
       style={tints && ({ "--now": tints[0], "--next": tints[1] } as CSSProperties)}
     >
-      <header className="flex h-13 items-center justify-between gap-5 px-4 text-[13px] text-white/70 md:h-11 md:px-6">
+      <header className="flex h-13 items-center justify-between gap-5 px-4 text-[13px] text-white/70 max-[22.5rem]:gap-2.5 max-[22.5rem]:px-3 md:h-11 md:px-6">
         <h1 className="text-ink">
           <Logo />
         </h1>
-        <div className="flex min-w-0 items-center gap-4">{header}</div>
+        <div className="flex min-w-0 items-center gap-4 max-[22.5rem]:gap-2.5">{header}</div>
       </header>
 
       <div className={compact ? "max-md:hidden" : undefined}>{beats}</div>

@@ -115,6 +115,7 @@ function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, 
         <button
           type="button"
           onClick={onPick}
+          title={song.title}
           className="max-w-full cursor-pointer truncate text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
           style={{ color: tint }}
         >

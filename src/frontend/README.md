@@ -11,6 +11,7 @@ The pieces that make up the screens.
 | `SetScreen.tsx` | The set. It remembers which transition is showing and passes it to the pieces below |
 | `Stage.tsx` | The layout that all three screens share |
 | `EmptyDecks.tsx` | The beats and decks before there is a set |
+| `Spotify.tsx` | The Spotify logo with a link back, which its design rules ask for |
 | `Logo.tsx` | The logo in the top bar. `src/app/icon.svg` is the same mark for browser tabs |
 | `BeatRows.tsx` | The mix as two rows of beats, with the steps marked on top |
 | `beatLines.ts` | Works out the lines in those rows |

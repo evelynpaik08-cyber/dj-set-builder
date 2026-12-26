@@ -5,7 +5,7 @@ import { type Loaded, loadPlaylist } from "./loadPlaylist";
 import { BottomBar, HeaderButton, Stage } from "./Stage";
 
 type Props = {
-  onLoad: (loaded: Loaded) => void;
+  onLoad: (loaded: Loaded, link: string) => void;
   onSample: () => void;
   /** Missing when no playlist has been loaded yet. */
   onBack: (() => void) | undefined;
@@ -33,7 +33,7 @@ export function LoadScreen({ onLoad, onSample, onBack }: Props) {
       const loaded = await loadPlaylist(link);
       if (loaded.songs.length < 2) return stopWith("That playlist needs at least two songs to make a set.");
       setLoading(false);
-      onLoad(loaded);
+      onLoad(loaded, link);
     } catch (error) {
       stopWith((error as Error).message);
     }

@@ -7,6 +7,7 @@ import { EmptyBeats, EmptyDeck } from "./EmptyDecks";
 import { ShapeMeter } from "./EnergyMeter";
 import { CheckIcon, EditIcon } from "./icons";
 import { SongEditor, type SongDetails } from "./SongEditor";
+import { SpotifyLink } from "./Spotify";
 import { BottomBar, HeaderButton, Stage } from "./Stage";
 import { songLength } from "./songLength";
 
@@ -23,7 +24,8 @@ const STEP = 15;
 const LONGEST = 180;
 
 type Props = {
-  name: string;
+  /** The playlist's page on Spotify, if it has one. */
+  address?: string;
   songs: Song[];
   /** Something people should know about the playlist, such as songs that were left out. */
   notice?: string;
@@ -49,7 +51,7 @@ function songCount(usable: Song[], minutes: number, mustPlays: number): number {
 }
 
 /** Between loading a playlist and seeing the set: must-plays, length and energy shape. */
-export function SetupScreen({ name, songs, notice, wishes, onChange, onEdit, onMake, onChangePlaylist, onBackToSet }: Props) {
+export function SetupScreen({ address, songs, notice, wishes, onChange, onEdit, onMake, onChangePlaylist, onBackToSet }: Props) {
   const { mustPlays, minutes, shape } = wishes;
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -70,9 +72,15 @@ export function SetupScreen({ name, songs, notice, wishes, onChange, onEdit, onM
         compact
         header={
           <>
-            <p className="truncate max-md:hidden">{name}</p>
-            <HeaderButton onClick={onChangePlaylist}>Change playlist</HeaderButton>
-            {onBackToSet && <HeaderButton onClick={onBackToSet}>Back to set</HeaderButton>}
+            {address ? <SpotifyLink href={address} short>Open Spotify</SpotifyLink> : <p className="truncate max-md:hidden">Sample playlist</p>}
+            <HeaderButton onClick={onChangePlaylist}>
+              Change<span className="max-md:sr-only"> playlist</span>
+            </HeaderButton>
+            {onBackToSet && (
+              <HeaderButton onClick={onBackToSet}>
+                Back<span className="max-md:sr-only"> to set</span>
+              </HeaderButton>
+            )}
           </>
         }
         beats={<EmptyBeats />}
@@ -84,7 +92,7 @@ export function SetupScreen({ name, songs, notice, wishes, onChange, onEdit, onM
             Set it up
           </h2>
           <p className="mt-1.5 text-pretty text-ink-soft">
-            Tick the songs you have to play. Segwave picks the rest from your playlist.
+            Pick your must-plays. Segwave fills in the rest.
           </p>
           <div className="mt-4 grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-y-3 text-[15px] md:mt-5">
             <p id="set-length" className="text-ink-dim">
@@ -232,7 +240,7 @@ function PickList({ songs, picked, onPick, onEdit }: PickListProps) {
                   </span>
                 </span>
                 <span className={`${cell} max-md:flex-col max-md:items-start max-md:justify-center md:gap-3`}>
-                  <label htmlFor={`must-${song.id}`} className={`max-w-full cursor-pointer truncate after:absolute after:inset-0 ${ticked ? "font-bold" : ""}`}>
+                  <label htmlFor={`must-${song.id}`} title={song.title} className={`max-w-full cursor-pointer truncate after:absolute after:inset-0 ${ticked ? "font-bold" : ""}`}>
                     {song.title}
                   </label>
                   <span className="max-w-full truncate text-[13px] text-ink-dim md:shrink-0">
