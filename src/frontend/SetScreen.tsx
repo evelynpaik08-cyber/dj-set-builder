@@ -2,7 +2,7 @@ import { arrayMove } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { chosenGear, type GearChoice } from "@/brain/gear";
 import { feltBpm, isTooFar } from "@/brain/match";
-import { reshuffle, swapOptions } from "@/brain/order";
+import { reshuffle, staysPut, swapOptions } from "@/brain/order";
 import type { Shape } from "@/brain/shapes";
 import { editTips, pairId, regearTips, songNames, switchTip, updateTips } from "@/brain/tips";
 import type { Song } from "@/shared/song";
@@ -140,7 +140,7 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
 
   const reshuffleSongs = () => {
     const alreadyShown = [...seen, ids];
-    const moved = reshuffle(songs, { shape, lockedIds: locked, alreadyShown });
+    const moved = reshuffle(songs, { shape, lockedIds: locked, keptPairs: flagged, alreadyShown });
     setSeen([...alreadyShown, moved.map((song) => song.id)]);
     setEarlier([...earlier, { ids, byHand: false }]);
     reorder(moved, false);
@@ -292,7 +292,7 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
           onEdit={editSong}
           swapOptions={(place) => swapOptions(songs, place, { songs: spares, shape })}
           onSwap={swapSong}
-          onReshuffle={reshuffleSongs}
+          onReshuffle={songs.length - staysPut(songs, locked, flagged).length < 2 ? undefined : reshuffleSongs}
           onUndo={earlier.length ? undoOrder : undefined}
         />
       </div>
