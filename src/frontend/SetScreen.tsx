@@ -9,7 +9,7 @@ import type { Song } from "@/shared/song";
 import { CopySet } from "./CopySet";
 import { EnergyMeter } from "./EnergyMeter";
 import { AskGear, GearButton } from "./GearPicker";
-import { Guide, Practice, type Rating } from "./Guide";
+import { Guide, NeedsWork } from "./Guide";
 import { BackIcon } from "./icons";
 import type { Progress } from "./saved";
 import type { SongDetails } from "./SongEditor";
@@ -48,7 +48,7 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
   const [{ spot, from }, setPlace] = useState({ spot: start.spot, from: start.spot });
   const [tips, setTips] = useState(start.tips);
   const [shown, setShown] = useState(start.shown);
-  const [ratings, setRatings] = useState(start.ratings);
+  const [flagged, setFlagged] = useState(start.flagged);
   const [replaced, setReplaced] = useState(start.replaced);
   const [locked, setLocked] = useState(start.locked);
   const [earlier, setEarlier] = useState(start.earlier);
@@ -61,8 +61,8 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
 
   const report = useEffectEvent(onProgress);
   useEffect(() => {
-    report({ songs, spot, tips, shown, ratings, replaced, locked, earlier, seen });
-  }, [songs, spot, tips, shown, ratings, replaced, locked, earlier, seen]);
+    report({ songs, spot, tips, shown, flagged, replaced, locked, earlier, seen });
+  }, [songs, spot, tips, shown, flagged, replaced, locked, earlier, seen]);
 
   const last = songs.length - 2;
   const pair = pairId(songs[spot], songs[spot + 1]);
@@ -96,28 +96,25 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
     window.scrollTo({ top: 0 });
   };
 
-  /** Tapping a rating again takes it off. */
-  const rate = (rating: Rating) =>
-    setRatings({ ...ratings, [pair]: ratings[pair] === rating ? undefined : rating });
+  /** The flag belongs to the two songs, so it stays when they get another mix. */
+  const toggleFlag = () =>
+    setFlagged(flagged.includes(pair) ? flagged.filter((other) => other !== pair) : [...flagged, pair]);
 
   const switchMix = () => {
     const before = replaced[pair] ?? [];
     const tried = before.map(({ tip }) => tip.mix);
     const other = switchTip(songs[spot], songs[spot + 1], tip.mix, { gear, shown }, tried);
-    setReplaced({ ...replaced, [pair]: [...before, { tip, rating: ratings[pair] }] });
+    setReplaced({ ...replaced, [pair]: [...before, { tip }] });
     setTips({ ...tips, [pair]: other });
     setShown([...shown, other.mix]);
-    // The rating was for the old mix.
-    setRatings({ ...ratings, [pair]: undefined });
   };
 
-  /** Brings back the mix from before the last switch, with its rating. */
+  /** Brings back the mix from before the last switch. */
   const undoSwitch = () => {
     const before = replaced[pair]?.at(-1);
     if (!before) return;
     setReplaced({ ...replaced, [pair]: replaced[pair]?.slice(0, -1) });
     setTips({ ...tips, [pair]: before.tip });
-    setRatings({ ...ratings, [pair]: before.rating });
   };
 
   /**
@@ -173,19 +170,17 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
     onEdit(id, details);
     setTips(nextTips);
     setShown([...shown, ...changed.map((pair) => nextTips[pair].mix)]);
-    // A new mix hasn't been practiced yet. Earlier mixes may not fit the corrected song.
-    setRatings({ ...ratings, ...Object.fromEntries(changed.map((pair) => [pair, undefined])) });
+    // Earlier mixes may not fit the corrected song.
     setReplaced(Object.fromEntries(Object.entries(replaced).filter(([pair]) => !pair.split(" ").includes(id))));
   };
 
   const pickGear = (next: GearChoice) => {
-    const workedOn = Object.keys({ ...ratings, ...replaced }).filter((id) => ratings[id] || replaced[id]?.length);
+    const workedOn = [...flagged, ...Object.keys(replaced).filter((id) => replaced[id]?.length)];
     const nextTips = regearTips(songs, tips, workedOn, { gear: chosenGear(next), shown });
     const changed = Object.keys(nextTips).filter((id) => tips[id]?.mix !== nextTips[id].mix);
     onGear(next);
     setTips(nextTips);
     setShown([...shown, ...changed.map((id) => nextTips[id].mix)]);
-    setRatings({ ...ratings, ...Object.fromEntries(changed.map((id) => [id, undefined])) });
     // Earlier mixes may need controls that the new board doesn't have.
     setReplaced({});
   };
@@ -200,8 +195,7 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
     const action = {
       arrowleft: () => move(-1),
       arrowright: () => move(1),
-      c: () => rate("clean"),
-      r: () => rate("rough"),
+      f: toggleFlag,
       s: switchMix,
     }[event.key.toLowerCase()];
     if (!action) return;
@@ -245,14 +239,14 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
           onSwitch={switchMix}
           onUndo={replaced[pair]?.length ? undoSwitch : undefined}
         >
-          <Practice rating={ratings[pair]} onRate={rate} />
+          <NeedsWork on={flagged.includes(pair)} onToggle={toggleFlag} />
         </Guide>
       </Stage>
 
       <BottomBar>
         <EnergyMeter songs={songs} spot={spot} tints={tints} />
         <div className="self-center max-md:hidden">
-          <Practice rating={ratings[pair]} onRate={rate} />
+          <NeedsWork on={flagged.includes(pair)} onToggle={toggleFlag} />
         </div>
         <div className="flex gap-1.5">
           <button
@@ -290,7 +284,7 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
           songs={songs}
           spot={spot}
           tints={tints}
-          ratings={songs.slice(1).map((song, i) => ratings[pairId(songs[i], song)])}
+          flagged={songs.map((song, i) => i > 0 && flagged.includes(pairId(songs[i - 1], song)))}
           onPick={pick}
           onMove={moveSong}
           locked={locked}

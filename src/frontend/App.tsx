@@ -163,7 +163,7 @@ function Screens() {
           onBackToSet={set && (() => change({ screen: "set" }))}
         />
       )}
-      {/* While hidden, the set keeps its order, mixes and ratings, so going back loses nothing. */}
+      {/* While hidden, the set keeps its order, mixes and flags, so going back loses nothing. */}
       {set && start && (
         <Activity mode={screen === "set" ? "visible" : "hidden"}>
           <SetScreen

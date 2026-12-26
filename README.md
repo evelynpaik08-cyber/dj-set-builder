@@ -7,7 +7,7 @@ A web app for early DJs. It turns a playlist into a DJ set: which song goes next
 - Load a public Spotify playlist, or pick songs one by one. Segwave finds each song's BPM and key.
 - Pick your must-plays, a length and an energy shape. Segwave puts the set in order.
 - See how to mix each song into the next, step by step, with the controls your board has.
-- Drag, lock, swap or reshuffle songs, and mark how practice went.
+- Drag, lock, swap or reshuffle songs, and flag the mixes that need work.
 - Copy the set as text, or as links to paste into a Spotify playlist.
 
 Your set is saved in your browser, so there are no accounts. No AI writes the tips. They come from a built-in list of 45 mix types.

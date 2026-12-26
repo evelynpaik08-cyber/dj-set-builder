@@ -22,6 +22,12 @@ describe("opening what was saved", () => {
     expect(open(session, progress)).toEqual({ session, progress });
   });
 
+  it("turns the ratings from older versions into flags", () => {
+    const [first, second] = Object.keys(progress.tips);
+    const opened = open(session, { ...progress, flagged: undefined, ratings: { [first]: "rough", [second]: "clean" } });
+    expect(opened?.progress).toEqual({ ...progress, flagged: [first] });
+  });
+
   it("starts fresh when nothing is saved or it can't be read", () => {
     expect(openSaved(null, null)).toBeUndefined();
     expect(openSaved("{oops", "{}")).toBeUndefined();
