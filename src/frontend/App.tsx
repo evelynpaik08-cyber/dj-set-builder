@@ -1,7 +1,7 @@
 "use client";
 
 import { Activity, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { otherGear } from "@/brain/gear";
+import { chosenGear } from "@/brain/gear";
 import { DEFAULT_MINUTES, suggestOrder } from "@/brain/order";
 import { suggestTips } from "@/brain/tips";
 import { rankEnergy } from "@/shared/energy";
@@ -52,14 +52,14 @@ export function App() {
 /** Goes from loading a playlist, to setting up the set, to the set itself. */
 function Screens() {
   const [saved] = useState(readSaved);
-  const [{ screen, playlist, wishes, edits, set }, setSession] = useState(saved?.session ?? FIRST_VISIT);
+  const [{ screen, playlist, wishes, edits, gear, set }, setSession] = useState(saved?.session ?? FIRST_VISIT);
   const change = (changes: Partial<Session>) => setSession((now) => ({ ...now, ...changes }));
   /** What the set screen starts with. */
   const [start, setStart] = useState(saved?.progress);
   /** What the set screen has now. */
   const progress = useRef(saved?.progress);
 
-  useEffect(() => saveSession({ screen, playlist, wishes, edits, set }), [screen, playlist, wishes, edits, set]);
+  useEffect(() => saveSession({ screen, playlist, wishes, edits, gear, set }), [screen, playlist, wishes, edits, gear, set]);
 
   const keep = (latest: Progress) => {
     progress.current = latest;
@@ -126,8 +126,7 @@ function Screens() {
     }
     // Mixes from earlier sets come up again last.
     const shown = progress.current?.shown;
-    // Nobody has picked a board yet, so tips use only controls that every board has.
-    const tips = suggestTips(songs, { gear: otherGear(), shown });
+    const tips = suggestTips(songs, { gear: chosenGear(gear === "skipped" ? undefined : gear), shown });
     setStart(startProgress(songs, tips, shown));
     change({
       screen: "set",
@@ -169,6 +168,8 @@ function Screens() {
             shape={set.shape}
             start={start}
             onProgress={keep}
+            gear={gear}
+            onGear={(gear) => change({ gear })}
             onNewSet={() => change({ screen: "setup" })}
             onEdit={edit}
           />

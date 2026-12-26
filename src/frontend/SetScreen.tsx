@@ -1,14 +1,15 @@
 import { arrayMove } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
-import { otherGear } from "@/brain/gear";
+import { chosenGear, type GearChoice } from "@/brain/gear";
 import { feltBpm } from "@/brain/match";
 import { reshuffle } from "@/brain/order";
 import type { Shape } from "@/brain/shapes";
-import { editTips, pairId, songNames, switchTip, updateTips } from "@/brain/tips";
+import { editTips, pairId, regearTips, songNames, switchTip, updateTips } from "@/brain/tips";
 import type { Song } from "@/shared/song";
 import { BeatRows } from "./BeatRows";
 import { CopySet } from "./CopySet";
 import { EnergyMeter } from "./EnergyMeter";
+import { AskGear, GearButton } from "./GearPicker";
 import { Guide, type Rating } from "./Guide";
 import { BackIcon } from "./icons";
 import type { Progress } from "./saved";
@@ -19,8 +20,6 @@ import { BottomBar, HeaderButton, Stage } from "./Stage";
 import { Turntable } from "./Turntable";
 import { useSwipe } from "./useSwipe";
 import { useTints } from "./useTints";
-
-const gear = otherGear();
 
 type Props = {
   /** The playlist's page on Spotify, if it has one. */
@@ -33,13 +32,16 @@ type Props = {
   start: Progress;
   /** Everything that should still be here on the next visit. */
   onProgress: (progress: Progress) => void;
+  /** The board someone plays on. "skipped" when they were asked and didn't say. */
+  gear: GearChoice | "skipped" | undefined;
+  onGear: (gear: GearChoice | "skipped") => void;
   /** Goes back to picking songs. */
   onNewSet: () => void;
   /** A correction, which should also count for the next set. */
   onEdit: (id: string, details: SongDetails) => void;
 };
 
-export function SetScreen({ address, name, shape, start, onProgress, onNewSet, onEdit }: Props) {
+export function SetScreen({ address, name, shape, start, onProgress, gear: choice, onGear, onNewSet, onEdit }: Props) {
   const [songs, setSongs] = useState(start.songs);
   /** The current transition, and the one shown before it, so records know which way to turn. */
   const [{ spot, from }, setPlace] = useState({ spot: start.spot, from: start.spot });
@@ -52,6 +54,9 @@ export function SetScreen({ address, name, shape, start, onProgress, onNewSet, o
   const [seen, setSeen] = useState(start.seen);
   const list = useRef<HTMLDivElement>(null);
   const tints = useTints(songs);
+
+  const picked = choice === "skipped" ? undefined : choice;
+  const gear = chosenGear(picked);
 
   const report = useEffectEvent(onProgress);
   useEffect(() => {
@@ -164,6 +169,18 @@ export function SetScreen({ address, name, shape, start, onProgress, onNewSet, o
     setReplaced(Object.fromEntries(Object.entries(replaced).filter(([pair]) => !pair.split(" ").includes(id))));
   };
 
+  const pickGear = (next: GearChoice) => {
+    const workedOn = Object.keys({ ...ratings, ...replaced }).filter((id) => ratings[id] || replaced[id]?.length);
+    const nextTips = regearTips(songs, tips, workedOn, { gear: chosenGear(next), shown });
+    const changed = Object.keys(nextTips).filter((id) => tips[id]?.mix !== nextTips[id].mix);
+    onGear(next);
+    setTips(nextTips);
+    setShown([...shown, ...changed.map((id) => nextTips[id].mix)]);
+    setRatings({ ...ratings, ...Object.fromEntries(changed.map((id) => [id, undefined])) });
+    // Earlier mixes may need controls that the new board doesn't have.
+    setReplaced({});
+  };
+
   const toggleLock = (id: string) =>
     setLocked(locked.includes(id) ? locked.filter((other) => other !== id) : [...locked, id]);
 
@@ -198,6 +215,7 @@ export function SetScreen({ address, name, shape, start, onProgress, onNewSet, o
           <>
             {address ? <SpotifyLink href={address} short>Open Spotify</SpotifyLink> : <p className="truncate max-md:hidden">{name}</p>}
             <CopySet songs={songs} tips={tips} />
+            <GearButton gear={picked} onPick={pickGear} />
             <HeaderButton onClick={onNewSet}>New set</HeaderButton>
           </>
         }
@@ -252,6 +270,8 @@ export function SetScreen({ address, name, shape, start, onProgress, onNewSet, o
           </button>
         </div>
       </BottomBar>
+
+      {!choice && <AskGear onPick={pickGear} onSkip={() => onGear("skipped")} />}
 
       <div ref={list} className="relative max-md:mt-8 md:min-h-20 md:flex-1 md:overflow-y-auto">
         <SongList

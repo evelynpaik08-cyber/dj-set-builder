@@ -15,7 +15,7 @@ const LETTERS =
 
 export function Logo() {
   return (
-    <svg viewBox="0 -1 962 102" className="h-[17px] w-auto" fill="currentColor" role="img" aria-label="Segwave">
+    <svg viewBox="0 -1 962 102" className="h-[17px] w-auto max-[23rem]:h-3.5" fill="currentColor" role="img" aria-label="Segwave">
       <path d={LETTERS} />
       {BARS.map(([x, y, height]) => (
         <rect key={x} x={x} y={y} width="14.9" height={height} />

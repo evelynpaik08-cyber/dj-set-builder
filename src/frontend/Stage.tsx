@@ -29,7 +29,7 @@ export function Stage({ header, beats, now, next, children, compact = false, tin
         <h1 className="text-ink">
           <Logo />
         </h1>
-        <div className="flex min-w-0 items-center gap-4 max-[22.5rem]:gap-2.5">{header}</div>
+        <div className="flex min-w-0 items-center gap-3 max-[22.5rem]:gap-2 md:gap-4">{header}</div>
       </header>
 
       <div className={compact ? "max-md:hidden" : undefined}>{beats}</div>
@@ -62,4 +62,16 @@ export const HeaderButton = ({ onClick, children }: { onClick: () => void; child
   >
     {children}
   </button>
+);
+
+/** Opens under the header, from any button whose `popoverTarget` is its id. The browser closes it on a click outside or Escape. */
+export const HeaderPanel = ({ id, label, children }: { id: string; label: string; children: ReactNode }) => (
+  <section
+    id={id}
+    popover="auto"
+    aria-label={label}
+    className="fixed inset-x-4 top-13 bottom-auto m-0 max-h-[calc(100dvh-4.5rem)] w-auto overflow-y-auto rounded bg-key p-4 text-[15px] text-ink-soft md:top-11 md:right-6 md:left-auto md:w-96"
+  >
+    {children}
+  </section>
 );

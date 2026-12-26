@@ -434,6 +434,24 @@ export function editTips(songs: Song[], tips: Record<string, Tip>, editedId: str
 }
 
 /**
+ * For when someone picks another board. Mixes they already worked on stay if the
+ * board can do them, with its own controls named. The rest are picked again, so
+ * the new board's controls get used. `workedOn` lists pairs, as `pairId` names them.
+ */
+export function regearTips(songs: Song[], tips: Record<string, Tip>, workedOn: string[], options: TipOptions): Record<string, Tip> {
+  const kept: Record<string, Tip> = {};
+  songs.slice(1).forEach((b, i) => {
+    const pair = compare(songs[i], b);
+    const id = pairId(songs[i], b);
+    const mix = tips[id]?.mix;
+    if (mix && workedOn.includes(id) && fittingMixes(pair, options.gear).includes(mix)) {
+      kept[id] = writeTip(mix, pair, options);
+    }
+  });
+  return updateTips(songs, kept, options);
+}
+
+/**
  * For the Switch button: another way to mix the same two songs. After a creative
  * mix it offers a safe one first. After a safe one it offers whichever fitting mix
  * the person has gone longest without seeing. Add each result to `shown`, and pass
