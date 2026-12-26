@@ -29,7 +29,7 @@ export function Turntable({ song, tag, tint, turn }: Props) {
       </div>
       <div className="grid flex-1 place-items-center py-1.5 md:py-2">
         {/* The picture has a soft shadow around the record, so it reaches a little past the text. */}
-        <div className="relative -mx-2 aspect-square w-[min(9rem,100%+1rem)] bg-[url(/record.webp)] bg-contain md:-mx-3 md:w-[calc(100%+1.5rem)]">
+        <div className="relative -mx-2 aspect-square w-[min(7.5rem,100%+1rem)] bg-[url(/record.webp)] bg-contain md:-mx-3 md:w-[min(100%+1.5rem,var(--deck-height)-8.5rem)]">
           <div
             key={song.id}
             className={`absolute inset-0 bg-[url(/record-turn.webp)] bg-contain ${turn ? "animate-cue" : ""}`}

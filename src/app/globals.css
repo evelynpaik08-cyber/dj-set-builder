@@ -37,9 +37,12 @@ body {
   color: #000;
 }
 
-:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
+/* In the base layer, so a single button can still draw its own outline. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
 }
 
 /* Told to the browser as colors, so it can blend from one to the next. */
@@ -59,6 +62,8 @@ body {
    purpose: soft glows on black are what every other dark app has. */
 .stage {
   --deck: 17.625rem;
+  /* Shorter on short screens, so the songs below stay in view. */
+  --deck-height: clamp(26rem, 100dvh - 19.5rem, 31rem);
   --left: color-mix(in oklab, var(--now) 42%, #000);
   --right: color-mix(in oklab, var(--next) 42%, #000);
   overflow-x: clip;
@@ -83,6 +88,12 @@ body {
   .stage {
     --deck: 24rem;
   }
+}
+
+/* A guide too long for a short screen fades out at the bottom, to show there is more. */
+@utility fade-end {
+  padding-bottom: 1rem;
+  mask-image: linear-gradient(to top, transparent, #000 1.5rem);
 }
 
 @keyframes cue {
@@ -130,7 +141,7 @@ body {
 @media (width < 56rem) {
   .stage {
     background: linear-gradient(to right, var(--left) 50%, var(--right) 50%) no-repeat;
-    background-size: 100% 18.5rem;
+    background-size: 100% 17rem;
   }
 
   .meter {

@@ -16,7 +16,7 @@ type Props = {
 };
 
 const row =
-  "grid px-2.5 grid-cols-[3.25rem_minmax(0,1fr)_3rem_5.5rem] md:px-4 md:grid-cols-[2.25rem_2.25rem_minmax(0,5fr)_minmax(0,3fr)_3.5rem_6rem_4.5rem_7.5rem_4.5rem]";
+  "grid px-2.5 grid-cols-[3.25rem_minmax(0,1fr)_3rem_5.5rem] md:px-4 md:grid-cols-[2.25rem_2.25rem_minmax(0,5fr)_minmax(0,3fr)_3.5rem_6rem_4.5rem_4.5rem_5rem]";
 
 const cell = "flex min-w-0 items-center px-2";
 
@@ -40,7 +40,7 @@ export function SongList({ songs, spot, tints, ratings, onPick }: Props) {
         <span className={cell}>Key</span>
         <span className={`${cell} max-md:hidden`}>Length</span>
         <span className={`${cell} max-md:hidden`}>Energy</span>
-        <span className={`${cell} max-md:hidden`}>Mix in</span>
+        <span className={`${cell} max-md:hidden`}>Practice</span>
       </div>
       <ol className="pb-1">
         {songs.map((song, i) => {
@@ -91,14 +91,8 @@ export function SongList({ songs, spot, tints, ratings, onPick }: Props) {
               <span className={`${cell} pt-0.5 font-mono text-[13px] text-ink-soft max-md:hidden`}>
                 {song.durationMs ? length(song.durationMs) : <span title="Length unknown">–</span>}
               </span>
-              <span className={`${cell} max-md:hidden`} aria-hidden="true">
-                {Array.from({ length: 10 }, (_, light) => (
-                  <span
-                    key={light}
-                    className="mr-0.5 h-2 flex-1 bg-[#333]"
-                    style={light < Math.round(song.energy) ? { backgroundColor: tint ?? "#a8a8a8" } : undefined}
-                  />
-                ))}
+              <span className={`${cell} pt-0.5 font-mono text-[13px] text-ink-soft max-md:hidden`}>
+                {Math.round(song.energy)}
               </span>
               <span className={`${cell} text-[13px] max-md:hidden`}>{rating && <Mark rating={rating} />}</span>
             </li>

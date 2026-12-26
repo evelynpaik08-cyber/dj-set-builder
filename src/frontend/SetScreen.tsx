@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { otherGear } from "@/brain/gear";
 import { songNames, switchTip, type Tip } from "@/brain/tips";
 import type { Song } from "@/shared/song";
@@ -47,18 +47,6 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
   const move = (step: number) => goTo((now) => now + step);
   const swipe = useSwipe(move);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-      if (!step || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-      if (event.target instanceof Element && event.target.closest("input, select, textarea")) return;
-      event.preventDefault();
-      goTo((now) => now + step);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [goTo]);
-
   // On wide screens the list scrolls by itself, so keep the current songs in view.
   // The song before them stays visible too.
   useEffect(() => {
@@ -81,7 +69,8 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
     setRatings({ ...ratings, [spot]: ratings[spot] === rating ? undefined : rating });
 
   const switchMix = () => {
-    const tip = switchTip(songs[spot], songs[spot + 1], tips[spot].mix, { gear, shown });
+    const tried = (replaced[spot] ?? []).map((before) => before.tip.mix);
+    const tip = switchTip(songs[spot], songs[spot + 1], tips[spot].mix, { gear, shown }, tried);
     setReplaced({ ...replaced, [spot]: [...(replaced[spot] ?? []), { tip: tips[spot], rating: ratings[spot] }] });
     setTips(tips.with(spot, tip));
     setShown([...shown, tip.mix]);
@@ -97,6 +86,27 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
     setTips(tips.with(spot, before.tip));
     setRatings({ ...ratings, [spot]: before.rating });
   };
+
+  // The same keys are named in the buttons' tooltips.
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.repeat || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (event.target instanceof Element && event.target.closest("input, select, textarea")) return;
+    const action = {
+      arrowleft: () => move(-1),
+      arrowright: () => move(1),
+      c: () => rate("clean"),
+      r: () => rate("rough"),
+      s: switchMix,
+    }[event.key.toLowerCase()];
+    if (!action) return;
+    event.preventDefault();
+    action();
+  });
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onKey(event);
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, []);
 
   const [now, next] = [songs[spot], songs[spot + 1]];
   const names = songNames(now, next);
@@ -116,7 +126,7 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
 
       <main
         {...swipe}
-        className="grid touch-pan-y grid-cols-2 gap-x-8 px-4 pb-5 md:h-[31rem] md:grid-rows-[minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)_14rem] md:gap-x-13 md:px-6 min-[72rem]:grid-cols-[17rem_minmax(0,1fr)_17rem] min-[72rem]:gap-x-14 xl:grid-cols-[21rem_minmax(0,1fr)_21rem] xl:gap-x-15"
+        className="grid touch-pan-y grid-cols-2 gap-x-8 px-4 pb-5 md:h-(--deck-height) md:grid-rows-[minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)_14rem] md:gap-x-13 md:px-6 min-[72rem]:grid-cols-[17rem_minmax(0,1fr)_17rem] min-[72rem]:gap-x-14 xl:grid-cols-[21rem_minmax(0,1fr)_21rem] xl:gap-x-15"
       >
         <Turntable song={now} tag="Now" tint={tints[spot]} turn={turn} />
         <div className="col-span-2 row-start-2 flex max-md:pt-7 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1">
@@ -145,6 +155,7 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
           <button
             type="button"
             aria-label="Back to the last transition"
+            title="Back (left arrow)"
             disabled={spot === 0}
             onClick={() => move(-1)}
             className="key grid w-12 place-items-center rounded"
@@ -155,15 +166,21 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
             type="button"
             // After the last mix there is nothing to load, so it goes back to the first.
             onClick={() => (spot === last ? goTo(() => 0) : move(1))}
-            className="w-22 cursor-pointer rounded bg-(--next) text-[17px] font-bold text-black transition-[background-color,filter,scale] duration-150 hover:brightness-110 active:scale-97 active:brightness-90 md:w-32"
-            style={{ "--next": spot === last ? "#fff" : tints[spot + 1] } as React.CSSProperties}
+            title={spot === last ? "Back to the first mix" : "Load the next mix (right arrow)"}
+            // Restart is a plain button, so it isn't mistaken for one more Load.
+            className={`w-22 rounded text-[17px] font-bold md:w-32 ${
+              spot === last
+                ? "key"
+                : "cursor-pointer bg-(--next) text-black transition-[background-color,filter,scale] duration-150 hover:brightness-110 active:scale-97 active:brightness-90"
+            }`}
+            style={{ "--next": tints[spot + 1] } as React.CSSProperties}
           >
             {spot === last ? "Restart" : "Load"}
           </button>
         </div>
       </div>
 
-      <div ref={list} className="relative max-md:mt-8 md:min-h-48 md:flex-1 md:overflow-y-auto">
+      <div ref={list} className="relative max-md:mt-8 md:min-h-32 md:flex-1 md:overflow-y-auto">
         <SongList songs={songs} spot={spot} tints={tints} ratings={ratings} onPick={pick} />
       </div>
     </div>

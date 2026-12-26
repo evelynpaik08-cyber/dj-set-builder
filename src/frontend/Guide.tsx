@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { Tip } from "@/brain/tips";
 import { CheckIcon, MoreIcon, SwitchIcon, UndoIcon } from "./icons";
 import { KEY_WORDS, splitNames } from "./splitNames";
@@ -23,6 +24,8 @@ type Props = {
 const key = "key flex h-11 w-26 items-center justify-center gap-2 text-[15px] max-md:w-24 max-[22.5rem]:w-19 max-[22.5rem]:gap-1.5 md:h-10 md:text-sm";
 
 export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUndo }: Props) {
+  const switchButton = useRef<HTMLButtonElement>(null);
+
   /** A step with song names in their colors, and what to touch or count in bold. */
   const marked = (text: string) =>
     splitNames(text, songs.map((song) => song.name)).map(({ text: part, name }, i) =>
@@ -47,7 +50,7 @@ export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUnd
   return (
     <section aria-label="Transition" className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* Longer guides scroll in here on wide screens, so the buttons below never move. */}
-      <div aria-live="polite" className="flex-1 md:min-h-0 md:overflow-y-auto">
+      <div aria-live="polite" className="flex-1 md:min-h-0 md:fade-end md:overflow-y-auto">
         {/* A new key makes this a new element, so it fades in when the mix changes. */}
         <div key={`${spot} ${tip.mix}`} className="animate-swap">
           <div className="flex items-baseline justify-between gap-4">
@@ -58,7 +61,7 @@ export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUnd
             </p>
           </div>
           {/* The tip's one-line summary is left out, because it says the same thing as the steps. */}
-          <ol className={`mt-4 flex max-w-[68ch] flex-col gap-3 text-base leading-[1.4] text-ink-soft md:mt-5 ${tip.steps.length > 3 ? "md:gap-3.5 lg:text-[17px]" : "md:gap-5 md:text-xl"}`}>
+          <ol className={`mt-4 flex max-w-[68ch] flex-col gap-3 text-base leading-[1.4] text-ink-soft md:mt-5 ${tip.steps.length > 3 ? "lg:gap-3.5 lg:text-[17px] md:[@media(height<50rem)]:mt-3 md:[@media(height<50rem)]:gap-2 md:[@media(height<50rem)]:text-base md:[@media(height<50rem)]:leading-snug" : "md:gap-5 md:text-xl"}`}>
             {tip.steps.map((step, i) => (
               <li key={step} className="flex items-baseline gap-4">
                 <span className="w-3 shrink-0 font-mono text-ink-dim">{i + 1}</span>
@@ -97,6 +100,7 @@ export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUnd
               key={name}
               type="button"
               aria-pressed={rating === name}
+              title={name === "clean" ? "Clean: it works (C)" : "Rough: practice it more (R)"}
               onClick={() => onRate(name)}
               className={`${key} ${name === "clean" ? "rounded-l" : "rounded-r"} focus-visible:z-10 aria-pressed:bg-ink aria-pressed:font-bold aria-pressed:text-black`}
             >
@@ -111,13 +115,23 @@ export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUnd
               type="button"
               aria-label="Undo switch"
               title="Undo switch"
-              onClick={onUndo}
+              onClick={() => {
+                onUndo();
+                // This button may go away, so keyboard users move on to the one beside it.
+                switchButton.current?.focus();
+              }}
               className="key grid w-11 place-items-center rounded-l focus-visible:z-10 md:w-10"
             >
               <UndoIcon />
             </button>
           )}
-          <button type="button" onClick={onSwitch} className={`${key} ${onUndo ? "rounded-r" : "rounded"}`}>
+          <button
+            ref={switchButton}
+            type="button"
+            title="Show another way to mix these two (S)"
+            onClick={onSwitch}
+            className={`${key} ${onUndo ? "rounded-r" : "rounded"}`}
+          >
             <SwitchIcon />
             Switch
           </button>

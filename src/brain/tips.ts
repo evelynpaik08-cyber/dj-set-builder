@@ -356,16 +356,21 @@ export function suggestTips(songs: Song[], { gear, shown = [] }: TipOptions): Ti
 
 /**
  * For the Switch button: another way to mix the same two songs. After a creative
- * mix it always offers a safe one. After a safe one it offers whichever fitting
- * mix the person has gone longest without seeing. Add each result to `shown`, and
- * tapping again goes through all the mixes that fit.
+ * mix it offers a safe one first. After a safe one it offers whichever fitting mix
+ * the person has gone longest without seeing. Add each result to `shown`, and pass
+ * the mixes already `tried` on these two songs, so nothing comes back until every
+ * mix that fits has had a turn.
  */
-export function switchTip(a: Song, b: Song, current: MixId, options: TipOptions): Tip {
+export function switchTip(a: Song, b: Song, current: MixId, options: TipOptions, tried: MixId[] = []): Tip {
   const pair = compare(a, b);
   const others = fittingMixes(pair, options.gear).filter((id) => id !== current);
-  const safe = others.filter((id) => MIX_TYPES[id].kind === "safe");
-  const mixes = MIX_TYPES[current].kind === "creative" ? safe : others;
   // Nothing else fits, so keep the mix that's there.
-  if (mixes.length === 0) return writeTip(current, pair, options);
+  if (others.length === 0) return writeTip(current, pair, options);
+  const untried = others.filter((id) => !tried.includes(id));
+  const safe = untried.filter((id) => MIX_TYPES[id].kind === "safe");
+  const mixes =
+    MIX_TYPES[current].kind === "creative" && safe.length ? safe
+    : untried.length ? untried
+    : others;
   return writeTip(leastRecent(mixes, pair, options.shown ?? []), pair, options);
 }

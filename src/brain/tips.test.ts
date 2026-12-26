@@ -271,6 +271,18 @@ describe("switchTip", () => {
       expect(switchTip(a, b, tip.mix, { gear: flx4 }).mix).not.toBe(tip.mix);
     }
   });
+
+  test("tries every mix that fits before one comes back", () => {
+    for (const s of situations) {
+      const [a, b] = [song("a"), song("b", s)];
+      const count = everyMix(a, b).size;
+      const tried = suggestTips([a, b], { gear: flx4 }).map((tip) => tip.mix);
+      while (tried.length < count) {
+        tried.push(switchTip(a, b, tried.at(-1)!, { gear: flx4, shown: tried }, tried).mix);
+      }
+      expect(new Set(tried).size).toBe(count);
+    }
+  });
 });
 
 describe("shortTitle", () => {

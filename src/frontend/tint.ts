@@ -74,7 +74,7 @@ export function huesIn(pixels: ArrayLike<number>): Hue[] {
 }
 
 /** A pale shade, for a cover that shares its color with the song before it. */
-const pale = (angle: number) => `oklch(0.93 0.035 ${angle.toFixed(1)})`;
+const pale = (angle: number) => `oklch(0.88 0.055 ${angle.toFixed(1)})`;
 
 const css = ({ angle, strength }: Pick<Hue, "angle" | "strength">) =>
   `oklch(${LIGHTNESS} ${Math.min(STRONGEST, Math.max(WEAKEST, strength)).toFixed(3)} ${angle.toFixed(1)})`;

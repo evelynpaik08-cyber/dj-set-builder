@@ -35,14 +35,14 @@ describe("tintsFor", () => {
 
   test("gives a cover a pale shade of its own color when the song before has that color", () => {
     const [, second, third] = tintsFor([red, red, red]);
-    expect(second).toMatch(/^oklch\(0\.93/);
+    expect(second).toMatch(/^oklch\(0\.88/);
     expect(angleOf(second)).toBeCloseTo(red[0].angle, 0);
     expect(third).toBe(tintsFor([red])[0]);
   });
 
   test("never gives two songs in a row colors that look alike", () => {
     const tints = tintsFor([red, red, red, undefined, undefined, blue, blue, []]);
-    const isPale = (tint: string) => tint.startsWith("oklch(0.93");
+    const isPale = (tint: string) => tint.startsWith("oklch(0.88");
     for (const [i, tint] of tints.slice(1).entries()) {
       if (isPale(tint) === isPale(tints[i])) expect(apart(tints[i], tint)).toBeGreaterThan(50);
     }
