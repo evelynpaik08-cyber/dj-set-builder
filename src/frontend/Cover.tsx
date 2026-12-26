@@ -1,12 +1,15 @@
+import { useState } from "react";
 import type { Song } from "@/shared/song";
 
 /** Always square, still and uncovered, because Spotify's design rules ask for that. */
 export function Cover({ song }: { song: Song }) {
-  if (song.coverUrl) {
+  /** An address that didn't load, so the plain drawing takes its place. */
+  const [broken, setBroken] = useState<string>();
+  if (song.coverUrl && song.coverUrl !== broken) {
     return (
       // Covers are already small, so Next.js doesn't need to resize them.
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={song.coverUrl} alt="" className="size-full rounded object-contain" />
+      <img src={song.coverUrl} onError={() => setBroken(song.coverUrl ?? undefined)} alt="" className="size-full rounded object-contain" />
     );
   }
   return (

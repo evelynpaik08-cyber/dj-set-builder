@@ -1,5 +1,3 @@
-"use client";
-
 import { arrayMove } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { otherGear } from "@/brain/gear";
@@ -11,9 +9,9 @@ import { BeatRows } from "./BeatRows";
 import { EnergyMeter } from "./EnergyMeter";
 import { Guide, type Rating } from "./Guide";
 import { BackIcon } from "./icons";
-import { Logo } from "./Logo";
 import type { SongDetails } from "./SongEditor";
 import { SongList } from "./SongList";
+import { BottomBar, HeaderButton, Stage } from "./Stage";
 import { Turntable } from "./Turntable";
 import { useSwipe } from "./useSwipe";
 import { useTints } from "./useTints";
@@ -29,9 +27,13 @@ type Props = {
   songs: Song[];
   /** One for each transition, in order. */
   tips: Tip[];
+  /** Goes back to picking songs. */
+  onNewSet: () => void;
+  /** A correction, which should also count for the next set. */
+  onEdit: (id: string, details: SongDetails) => void;
 };
 
-export function SetScreen({ name, shape, songs: suggested, tips: firstTips }: Props) {
+export function SetScreen({ name, shape, songs: suggested, tips: firstTips, onNewSet, onEdit }: Props) {
   const [songs, setSongs] = useState(suggested);
   /** The current transition, and the one shown before it, so records know which way to turn. */
   const [{ spot, from }, setPlace] = useState({ spot: 0, from: 0 });
@@ -150,6 +152,7 @@ export function SetScreen({ name, shape, songs: suggested, tips: firstTips }: Pr
     const nextTips = editTips(edited, tips, id, { gear, shown });
     const changed = Object.keys(nextTips).filter((pair) => tips[pair]?.mix !== nextTips[pair].mix);
     setSongs(edited);
+    onEdit(id, details);
     setTips(nextTips);
     setShown([...shown, ...changed.map((pair) => nextTips[pair].mix)]);
     // A new mix hasn't been practiced yet. Earlier mixes may not fit the corrected song.
@@ -186,45 +189,35 @@ export function SetScreen({ name, shape, songs: suggested, tips: firstTips }: Pr
   const turn = Math.sign(spot - from);
   return (
     <div className="pb-24 md:flex md:h-dvh md:flex-col md:pb-0">
-      <div
-        className="stage shrink-0"
-        style={{ "--now": tints[spot], "--next": tints[spot + 1] } as React.CSSProperties}
+      <Stage
+        header={
+          <>
+            <p className="truncate">{name}</p>
+            <HeaderButton onClick={onNewSet}>New set</HeaderButton>
+          </>
+        }
+        beats={<BeatRows shape={tip.shape} songs={[now.id, next.id]} />}
+        now={<Turntable song={now} tag="Now" tint={tints[spot]} turn={turn} />}
+        next={<Turntable song={next} tag="Next" tint={tints[spot + 1]} turn={turn} />}
+        tints={[tints[spot], tints[spot + 1]]}
+        decks={swipe}
       >
-      <header className="flex h-13 items-center justify-between gap-5 px-4 text-[13px] text-white/70 md:h-11 md:px-6">
-        <h1 className="text-ink">
-          <Logo />
-        </h1>
-        <p className="truncate">{name}</p>
-      </header>
+        <Guide
+          tip={tip}
+          spot={spot}
+          place={`${spot + 1}/${last + 1}${spot === last ? " last mix" : ""}`}
+          songs={[
+            { name: names[0], tint: tints[spot] },
+            { name: names[1], tint: tints[spot + 1] },
+          ]}
+          rating={ratings[pair]}
+          onRate={rate}
+          onSwitch={switchMix}
+          onUndo={replaced[pair]?.length ? undoSwitch : undefined}
+        />
+      </Stage>
 
-      <BeatRows shape={tip.shape} songs={[now.id, next.id]} />
-
-      <main
-        {...swipe}
-        className="grid touch-pan-y grid-cols-2 gap-x-8 px-4 pb-5 md:pb-2 max-md:pt-3 md:mt-2 md:h-(--deck-height) md:grid-rows-[minmax(0,1fr)] md:grid-cols-[11rem_minmax(0,1fr)_11rem] md:gap-x-8 md:px-6 min-[72rem]:grid-cols-[13rem_minmax(0,1fr)_13rem] min-[72rem]:gap-x-10 xl:grid-cols-[16rem_minmax(0,1fr)_16rem] xl:gap-x-12"
-      >
-        <Turntable song={now} tag="Now" tint={tints[spot]} turn={turn} />
-        <div className="col-span-2 row-start-2 flex max-md:pt-2 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1">
-          <Guide
-            tip={tip}
-            spot={spot}
-            place={`${spot + 1}/${last + 1}${spot === last ? " last mix" : ""}`}
-            songs={[
-              { name: names[0], tint: tints[spot] },
-              { name: names[1], tint: tints[spot + 1] },
-            ]}
-            rating={ratings[pair]}
-            onRate={rate}
-            onSwitch={switchMix}
-            onUndo={replaced[pair]?.length ? undoSwitch : undefined}
-          />
-        </div>
-        <Turntable song={next} tag="Next" tint={tints[spot + 1]} turn={turn} />
-      </main>
-      </div>
-
-      {/* On phones this stays at the bottom of the screen, within reach of a thumb. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 flex shrink-0 items-stretch gap-4 bg-black px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:gap-6 md:px-6 md:pt-3 md:pb-2.5">
+      <BottomBar>
         <EnergyMeter songs={songs} spot={spot} tints={tints} />
         <div className="flex gap-1.5">
           <button
@@ -253,7 +246,7 @@ export function SetScreen({ name, shape, songs: suggested, tips: firstTips }: Pr
             {spot === last ? "Restart" : "Load"}
           </button>
         </div>
-      </div>
+      </BottomBar>
 
       <div ref={list} className="relative max-md:mt-8 md:min-h-20 md:flex-1 md:overflow-y-auto">
         <SongList

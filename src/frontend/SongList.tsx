@@ -16,10 +16,8 @@ import type { Song } from "@/shared/song";
 import { Cover } from "./Cover";
 import type { Rating } from "./Guide";
 import { DragIcon, EditIcon, LockIcon, ShuffleIcon, UndoIcon } from "./icons";
+import { songLength } from "./songLength";
 import { SongEditor, type SongDetails } from "./SongEditor";
-
-/** 212000 becomes "3:32". */
-const length = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor((ms % 60_000) / 1000)).padStart(2, "0")}`;
 
 type Props = {
   songs: Song[];
@@ -139,7 +137,7 @@ function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, 
         <span className={`${cell} max-md:text-ink-soft md:pt-0.5`}>{song.key ?? "?"}</span>
       </span>
       <span className={`${cell} pt-0.5 font-mono text-[13px] text-ink-soft max-md:hidden`}>
-        {song.durationMs ? length(song.durationMs) : <span title="Length unknown">–</span>}
+        {songLength(song)}
       </span>
       <span className={`${cell} pt-0.5 font-mono text-[13px] text-ink-soft max-md:hidden`}>{Math.round(song.energy)}</span>
       <span className={`${cell} text-[13px] max-md:hidden`}>{rating && <Mark rating={rating} />}</span>
