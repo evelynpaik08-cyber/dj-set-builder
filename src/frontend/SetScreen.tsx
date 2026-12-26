@@ -86,7 +86,7 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
 
       <main
         {...swipe}
-        className="grid touch-pan-y grid-cols-2 gap-x-6 px-4 pb-5 md:min-h-[25rem] md:grid-cols-[14rem_minmax(0,1fr)_14rem] md:gap-x-9 md:px-6 min-[72rem]:grid-cols-[17rem_minmax(0,1fr)_17rem] min-[72rem]:gap-x-12 xl:grid-cols-[21rem_minmax(0,1fr)_21rem] xl:gap-x-16"
+        className="grid touch-pan-y grid-cols-2 gap-x-6 px-4 pb-5 md:h-[31rem] md:grid-rows-[minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)_14rem] md:gap-x-9 md:px-6 min-[72rem]:grid-cols-[17rem_minmax(0,1fr)_17rem] min-[72rem]:gap-x-12 xl:grid-cols-[21rem_minmax(0,1fr)_21rem] xl:gap-x-16"
       >
         <Turntable song={now} tag="Now" tint={tints[spot]} />
         <div className="col-span-2 row-start-2 flex max-md:pt-6 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1">

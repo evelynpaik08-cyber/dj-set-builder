@@ -41,8 +41,9 @@ export function Guide({ tip, place, songs, rating, onRate, onSwitch }: Props) {
     );
 
   return (
-    <section aria-label="Transition" className="flex min-w-0 flex-1 flex-col">
-      <div aria-live="polite" className="flex-1">
+    <section aria-label="Transition" className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {/* Longer guides scroll in here on wide screens, so the buttons below never move. */}
+      <div aria-live="polite" className="flex-1 md:min-h-0 md:overflow-y-auto">
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="text-[26px] leading-8 font-bold tracking-tight text-balance md:text-4xl md:leading-11">{tip.name}</h2>
           <p className="font-mono text-[13px] text-ink-dim">
