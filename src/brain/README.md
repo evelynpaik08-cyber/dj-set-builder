@@ -19,3 +19,5 @@ To reshuffle a set, call `reshuffle` with the ids of its locked songs, and every
 Tips stay varied only if the app remembers them. Keep a list of every `mix` a person has been shown, and pass it in as `shown`.
 
 21 of the mix types need a part the app can't hear, such as a drums-only section. They appear only when that part is listed in the song's `parts`.
+
+Two songs that blend easily (tempos within 3% and matching keys) get a blend. They get a cut only at a big moment: when the next song is loud, or the energy is clearly rising. Big moves such as a spinback always wait for a big moment. In `mixTypes.ts`, `bigMomentOnly` and `notForEasyPairs` mark which mixes follow this.

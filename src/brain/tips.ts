@@ -20,6 +20,9 @@ const STEADY_ENERGY = 1;
 /** From this energy on, a set should stay loud, so the DJ leaves before the outro. */
 const HIGH_ENERGY = 7;
 
+/** A song rising to at least this energy counts as a big moment, even below HIGH_ENERGY. */
+const RISING_ENERGY = 5;
+
 /** Two songs further apart than this many percent need a tempo in between. */
 const MEET_IN_THE_MIDDLE_GAP = 5;
 
@@ -76,13 +79,29 @@ const EVERY_TEMPO: TempoMatch[] = ["close", "medium", "double", "medium-double",
 const hasOneOf = (song: Song, parts: SongPart[] = []) =>
   parts.length === 0 || parts.some((part) => song.parts.includes(part));
 
-function fits(type: MixType, { a, b, tempo, key, shift, energy }: Pair, gear: Gear): boolean {
+/** Close in tempo with matching keys, so a smooth blend comes easily. */
+const blendsEasily = ({ tempo, key }: Pair) => tempo === "close" && key === "match";
+
+/** When a bold move pays off: the next song is loud, or clearly lifts the set. */
+const isBigMoment = ({ b, energy }: Pair) =>
+  b.energy >= HIGH_ENERGY || (energy === "up" && b.energy >= RISING_ENERGY);
+
+/** Bold moves need a big moment. So does cutting between songs that would blend easily. */
+function suitsTheMoment(type: MixType, pair: Pair): boolean {
+  if (type.bigMomentOnly && !isBigMoment(pair)) return false;
+  if (!blendsEasily(pair)) return true;
+  return !type.notForEasyPairs && (type.join === "blend" || isBigMoment(pair));
+}
+
+function fits(type: MixType, pair: Pair, gear: Gear): boolean {
+  const { a, b, tempo, key, shift, energy } = pair;
   // Without a BPM, only mixes that work at any tempo are safe to suggest.
   const tempoFits = tempo ? type.tempo.includes(tempo) : EVERY_TEMPO.every((t) => type.tempo.includes(t));
   // Without a key, assume the worst.
   const keyFits =
     type.key === "fixable" ? key !== "match" && shift !== null : type.key.includes(key ?? "clash");
   return (
+    suitsTheMoment(type, pair) &&
     tempoFits &&
     keyFits &&
     type.energy.includes(energy) &&
@@ -109,9 +128,12 @@ function scramble(words: string): number {
   return mixed >>> 0;
 }
 
-/** The mix this person has gone longest without seeing. */
+/** The mix this person has gone longest without seeing. A plain smooth blend goes first when it fits. */
 function leastRecent(mixes: MixId[], { a, b }: Pair, shown: MixId[]): MixId {
-  const order = (id: MixId) => [shown.lastIndexOf(id), scramble(`${a.id} ${b.id} ${id}`)];
+  const order = (id: MixId) => [
+    shown.lastIndexOf(id),
+    id === "late-bass-swap" ? -1 : scramble(`${a.id} ${b.id} ${id}`),
+  ];
   return mixes.reduce((best, id) => {
     const [bestSeen, bestTie] = order(best);
     const [seen, tie] = order(id);
@@ -279,6 +301,21 @@ function reason({ a, b, tempo, key, energy }: Pair, type: MixType, blanks: Blank
   return `${tempoReason} ${keyReason}`;
 }
 
+/**
+ * What to do about the tempo before starting the next song, or null when the
+ * mix deals with it or the beat stops in between.
+ */
+function tempoStep({ a, b, tempo }: Pair, type: MixType, { a: aName, b: bName, aBpm }: Blanks): string | null {
+  if (a.bpm === null || b.bpm === null || type.handlesTempo || type.join === "stop") return null;
+  if (tempo === "close" || (type.join === "blend" && tempo === "medium" && bpmGap(a.bpm, b.bpm) <= MEET_IN_THE_MIDDLE_GAP)) {
+    return `Match ${bName} to ${aName}'s ${aBpm} BPM.`;
+  }
+  if (tempo === "double") {
+    return `Match ${bName} to ${bpmText(a.bpm > b.bpm ? a.bpm / 2 : a.bpm * 2)} BPM, ${a.bpm > b.bpm ? "half" : "double"} of ${aName}'s ${aBpm}.`;
+  }
+  return type.join === "cut" ? `Turn sync off, so ${bName} plays at its own ${bpmText(b.bpm)} BPM.` : null;
+}
+
 /** A title such as "HUMBLE." already ends its sentence, so it doesn't need another period. */
 const tidy = (text: string, names: string[]) =>
   names.reduce((t, name) => (/[.!?]$/.test(name) ? t.replaceAll(`${name}.`, name) : t), text);
@@ -288,6 +325,9 @@ function writeTip(id: MixId, pair: Pair, { gear, shown = [] }: TipOptions): Tip 
   const blanks = blanksFor(pair, type, gear);
   const { a, b } = pair;
   const steps = type.steps(blanks);
+  // It joins the first step, so the numbers on the drawing still match.
+  const tempo = tempoStep(pair, type, blanks);
+  if (tempo) steps[0] = `${tempo} ${steps[0]}`;
 
   if (type.needsSameTempo && a.bpm !== null && b.bpm !== null && bpmGap(a.bpm, b.bpm) > MEET_IN_THE_MIDDLE_GAP) {
     steps.push(
@@ -332,7 +372,11 @@ export function suggestTips(songs: Song[], { gear, shown = [] }: TipOptions): Ti
       const mixes = options[i].filter(
         (id) => MIX_TYPES[id].kind === kind && !(resting && MIX_TYPES[id].showpiece),
       );
-      const mix = leastRecent(mixes, pair, seen);
+      // Never the same mix twice in a row when a safe one can go there instead.
+      const last = seen.at(-1);
+      const fresh = mixes.filter((id) => id !== last);
+      const safe = options[i].filter((id) => MIX_TYPES[id].kind === "safe" && id !== last);
+      const mix = leastRecent([fresh, safe, mixes].find((list) => list.length > 0)!, pair, seen);
       seen.push(mix);
       return mix;
     });
