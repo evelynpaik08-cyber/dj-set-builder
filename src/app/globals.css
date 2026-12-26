@@ -17,7 +17,9 @@
   --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
   /* A record being cued: it turns, then settles. --from is where it starts. */
   --animate-cue: cue 650ms var(--ease-settle);
-  --animate-swap: swap 220ms ease-out;
+  --animate-swap: swap 180ms ease-out;
+  /* A new song name arrives from the side the set is moving from. */
+  --animate-arrive: arrive 350ms var(--ease-settle);
   --font-sans: var(--font-heros), "Helvetica Neue", Arial, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
@@ -104,7 +106,14 @@ body {
 
 @keyframes swap {
   from {
-    opacity: 0.25;
+    opacity: 0.5;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0.5;
+    translate: var(--from);
   }
 }
 

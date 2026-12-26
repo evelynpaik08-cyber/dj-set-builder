@@ -133,7 +133,7 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
           <Guide
             tip={tips[spot]}
             spot={spot}
-            place={spot === last ? "Last mix" : `${spot + 1}/${last + 1}`}
+            place={`${spot + 1}/${last + 1}${spot === last ? " last mix" : ""}`}
             songs={[
               { name: names[0], tint: tints[spot] },
               { name: names[1], tint: tints[spot + 1] },
@@ -180,7 +180,7 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
         </div>
       </div>
 
-      <div ref={list} className="relative max-md:mt-8 md:min-h-32 md:flex-1 md:overflow-y-auto">
+      <div ref={list} className="relative max-md:mt-8 md:min-h-24 md:flex-1 md:overflow-y-auto">
         <SongList songs={songs} spot={spot} tints={tints} ratings={ratings} onPick={pick} />
       </div>
     </div>

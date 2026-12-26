@@ -51,7 +51,7 @@ export function SongList({ songs, spot, tints, ratings, onPick }: Props) {
               key={song.id}
               data-spot={i}
               aria-current={i === spot ? "true" : undefined}
-              className={`${row} relative h-13 transition-colors duration-150 hover:bg-key text-[15px] md:h-9 md:text-[15px]`}
+              className={`${row} relative scroll-mt-8 h-13 transition-colors duration-150 hover:bg-key text-[15px] md:h-9 md:text-[15px]`}
               style={tint ? { backgroundColor: `color-mix(in oklab, ${tint} 28%, #000)` } : undefined}
             >
               <span

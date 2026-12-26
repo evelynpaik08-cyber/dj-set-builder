@@ -50,7 +50,11 @@ export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUnd
   return (
     <section aria-label="Transition" className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* Longer guides scroll in here on wide screens, so the buttons below never move. */}
-      <div aria-live="polite" className="flex-1 md:min-h-0 md:fade-end md:overflow-y-auto">
+      <div className="flex-1 md:min-h-0 md:fade-end md:overflow-y-auto">
+        {/* Screen readers hear only which mix is showing, not every step. */}
+        <p aria-live="polite" className="sr-only">
+          {tip.name}, transition {place}
+        </p>
         {/* A new key makes this a new element, so it fades in when the mix changes. */}
         <div key={`${spot} ${tip.mix}`} className="animate-swap">
           <div className="flex items-baseline justify-between gap-4">
@@ -69,7 +73,14 @@ export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUnd
               </li>
             ))}
           </ol>
-          <details className="group mt-2 max-w-[68ch] text-[15px] leading-snug text-ink-soft">
+          <details
+            // Opening it brings it to the top, or the answer could stay out of view.
+            onToggle={({ currentTarget }) => {
+              if (!currentTarget.open) return;
+              const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+              currentTarget.scrollIntoView({ block: "nearest", behavior: calm ? "instant" : "smooth" });
+            }}
+            className="group mt-2 max-md:scroll-mb-48 scroll-mb-4 max-w-[68ch] text-[15px] leading-snug text-ink-soft">
             <summary className="flex w-fit cursor-pointer list-none items-center gap-4 py-2.5 text-ink-dim transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
               <span className="grid w-3 shrink-0 place-items-center">
                 <span className="scale-75 transition-transform duration-150 group-open:rotate-90">

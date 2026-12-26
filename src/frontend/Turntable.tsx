@@ -20,7 +20,11 @@ type Props = {
 export function Turntable({ song, tag, tint, turn }: Props) {
   return (
     <section aria-label={`Playing ${tag.toLowerCase()}`} className="flex min-w-0 flex-col">
-      <div key={song.id} className="animate-swap">
+      <div
+        key={song.id}
+        className="animate-arrive"
+        style={{ "--from": `${turn * 1.25}rem` } as React.CSSProperties}
+      >
         <h2 className="truncate text-base leading-5 font-bold md:text-xl md:leading-7">{song.title}</h2>
         <div className="flex items-baseline justify-between gap-3 text-[13px] leading-5 text-white/75">
           <p className="truncate md:text-[15px]">{song.artists.join(", ")}</p>
