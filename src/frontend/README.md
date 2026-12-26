@@ -6,9 +6,15 @@ The pieces that make up the screens.
 | --- | --- |
 | `App.tsx` | Goes from one screen to the next: load, set up, then the set |
 | `LoadScreen.tsx` | Two empty decks and a place for a playlist link |
-| `loadPlaylist.ts` | Asks the backend for the songs in a playlist |
+| `songData.ts` | Asks the backend for a playlist or a search, and makes a song from what someone types |
+| `saved.ts` | Remembers everything in the browser, so a refresh loses nothing |
 | `SetupScreen.tsx` | Must-plays, set length and energy shape |
 | `SetScreen.tsx` | The set. It remembers which transition is showing and passes it to the pieces below |
+| `AddSong.tsx` | Search for a song, or type one in |
+| `SwapSong.tsx` | The best songs to put in one spot instead |
+| `SongChoices.tsx` | The list of songs that adding and swapping share |
+| `GearPicker.tsx` | Asks which board someone plays on |
+| `CopySet.tsx`, `setList.ts` | Copy the set as text or as Spotify links |
 | `Stage.tsx` | The layout that all three screens share |
 | `EmptyDecks.tsx` | The beats and decks before there is a set |
 | `Spotify.tsx` | The Spotify logo with a link back, which its design rules ask for |

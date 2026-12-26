@@ -2,7 +2,15 @@
 
 A web app for early DJs. It turns a playlist into a DJ set: which song goes next, and how to mix into it.
 
-Segwave is still being built. Right now it's an empty page that proves publishing works.
+**Try it: [dj-set-builder-zeta.vercel.app](https://dj-set-builder-zeta.vercel.app)**
+
+- Load a public Spotify playlist, or pick songs one by one. Segwave finds each song's BPM and key.
+- Pick your must-plays, a length and an energy shape. Segwave puts the set in order.
+- See how to mix each song into the next, step by step, with the controls your board has.
+- Drag, lock, swap or reshuffle songs, and mark how practice went.
+- Copy the set as text, or as links to paste into a Spotify playlist.
+
+Your set is saved in your browser, so there are no accounts. No AI writes the tips. They come from a built-in list of 45 mix types.
 
 ## Run it on your computer
 
@@ -24,23 +32,12 @@ SPOTIFY_CLIENT_ID=paste-it-here
 SPOTIFY_CLIENT_SECRET=paste-it-here
 ```
 
-Restart `npm run dev`, then open these addresses. `view=text` shows a plain list to read. Without it, you get the data the screens will use.
+Restart `npm run dev`, then open these addresses. `view=text` shows a plain list to read. Without it, you get the data the screens use.
 
 - A public playlist: `http://localhost:3000/api/playlist?view=text&link=PASTE_A_PLAYLIST_LINK`
 - One song: `http://localhost:3000/api/search?view=text&q=losing it fisher`
 
 To switch playlist links off, set `PLAYLIST_LINKS=off`.
-
-## Try the suggested order and mixing tips
-
-Until there are screens, this address shows a suggested set as plain text, with a mixing tip between each pair of songs: `http://localhost:3000/api/set`. It uses a made-up playlist, so it needs no keys. Add any of these to the address, starting with `?` and joined with `&`:
-
-- `link=PASTE_A_PLAYLIST_LINK` uses a real playlist
-- `shape=slow-build`, `shape=waves` or `shape=high-energy`
-- `minutes=45`
-- `must=Rumble,Losing It` keeps those songs in the set
-- `shuffle=1` shows another order. Try 2, 3 and so on for more
-- `board=ddj-flx2` writes the tips for that board. The usual one is `ddj-flx4`, and `board=other` uses only basic controls
 
 ## Run the automatic checks
 
