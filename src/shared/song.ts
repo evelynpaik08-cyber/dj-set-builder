@@ -1,0 +1,51 @@
+// The one song format that the frontend, backend and brain all share.
+// If it needs to change, change it here, so all three parts change together.
+
+export const NOTES = [
+  "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B",
+] as const;
+
+export type Note = (typeof NOTES)[number];
+
+/** A musical key written the way people say it, such as "F# minor". */
+export type Key = `${Note} ${"major" | "minor"}`;
+
+/** A part of the song that some creative mixes need. People tick these themselves. */
+export type SongPart = "drums-only" | "breakdown";
+
+/** How a song sounds, each from 0 to 1. The brain uses it to keep similar songs close. */
+export type Sound = {
+  danceability: number;
+  /** Mood: 0 is dark, 1 is happy. */
+  valence: number;
+  acousticness: number;
+  instrumentalness: number;
+  speechiness: number;
+};
+
+/** `null` always means "we don't know", never zero. */
+export type Song = {
+  id: string;
+  title: string;
+  /** Main artist first. */
+  artists: string[];
+  durationMs: number | null;
+  /** As the data source gives it. The brain handles half and double time. */
+  bpm: number | null;
+  key: Key | null;
+  /** 1 to 10, ranked against the rest of the playlist. Songs the app can't find get 5. */
+  energy: number;
+  sound: Sound | null;
+  /** The song's Spotify page. Songs typed in by hand don't have one. */
+  link: string | null;
+  coverUrl: string | null;
+  parts: SongPart[];
+};
+
+/** The energy a song starts with when the app can't find it. */
+export const DEFAULT_ENERGY = 5;
+
+/** True when a song should get the small "needs info" tag. */
+export function needsInfo(song: Song): boolean {
+  return song.bpm === null || song.key === null;
+}
