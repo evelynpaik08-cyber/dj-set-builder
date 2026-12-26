@@ -35,8 +35,11 @@ export type Blanks = {
   /** Names for controls, which depend on the gear. */
   filterKnob: string;
   thinOut: string;
-  echo: string;
-  reverb: string;
+  /** Getting the echo ready before the moment comes. Whole sentence, no period. */
+  echoSetup: string;
+  /** Turning the reverb on while it's still silent. Whole sentence, no period. */
+  reverbSetup: string;
+  reverbHalf: string;
   reverbFull: string;
   noiseKnob: string;
   rollPads: string;
@@ -169,7 +172,7 @@ const mixTypes = {
     steps: ({ a, b, exit, half, filterKnob }) => [
       `Turn ${b}'s ${filterKnob} to the right so it sounds thin, then start it ${exit}.`,
       `Over ${half} beats, bring ${b}'s knob back to the middle as you turn ${a}'s to the right.`,
-      `Pull ${a}'s fader down once you only hear its highest sounds.`,
+      `Pull ${a}'s fader down once you only hear its highest sounds, then turn its knob back to the middle.`,
     ],
   },
   "key-nudge": {
@@ -346,8 +349,8 @@ const mixTypes = {
     ],
     steps: ({ a, b, thinOut }) => [
       `Set a hot cue on ${b}'s drop. If it has none, use the first chorus.`,
-      `Just before a drop or chorus in ${a}, loop 4 beats, then 2, then 1, ${thinOut} as you go.`,
-      `On the next strong beat, cut ${a} and hit the cue.`,
+      `Just before a drop or chorus in ${a}, loop 4 beats, then halve it to 2, then 1, ${thinOut} as you go.`,
+      `On the next strong beat, cut ${a} and hit the cue. Then turn ${a}'s knob back to the middle.`,
     ],
   },
   "drop-swap": {
@@ -462,8 +465,8 @@ const mixTypes = {
     ],
     steps: ({ a, b, filterKnob }) => [
       `Set a hot cue on ${b}'s drop. If it has none, use the first chorus.`,
-      `Over the last 16 beats of ${a}'s phrase, slowly turn its ${filterKnob} to the right.`,
-      `Cut ${a} on the first beat and start ${b} at full sound.`,
+      `Over the last 8 bars of ${a}'s phrase, slowly turn its ${filterKnob} to the right, to about 2 o'clock.`,
+      `Cut ${a} on the first beat and start ${b} at full sound. Then turn ${a}'s knob back to the middle.`,
     ],
   },
   "one-beat-blackout": {
@@ -552,9 +555,10 @@ const mixTypes = {
       `Fade ${a} into echo, return, then switch.`,
       `Say goodbye to ${a} twice.`,
     ],
-    steps: ({ a, b, echo }) => [
-      `Near the end of a phrase, turn on ${echo} for ${a} and lower its fader.`,
-      `Bring ${a} back at full volume on the next first beat.`,
+    steps: ({ a, b, echoSetup }) => [
+      `${echoSetup}.`,
+      `Near the end of a phrase, turn the echo on and lower ${a}'s fader.`,
+      `On the next first beat, turn the echo off and bring ${a} back at full volume.`,
       `One phrase later, do it again, but bring in ${b} instead.`,
     ],
   },
@@ -611,8 +615,8 @@ const mixTypes = {
     ],
     steps: ({ a, b, noiseKnob }) => [
       `In rekordbox's FX panel, switch the CFX (Sound Color FX) from Filter to Noise. Set a hot cue on ${b}'s drop, or its first chorus if it has none.`,
-      `Turn ${a}'s ${noiseKnob} slowly to the right over the last 8 bars before the change.`,
-      `Cut ${a} and the noise together, and hit the cue.`,
+      `Turn ${a}'s ${noiseKnob} slowly to the right, to about 2 o'clock, over the last 8 bars before the change.`,
+      `Cut ${a} and the noise together, and hit the cue. Then turn ${a}'s knob back to the middle.`,
     ],
   },
   "filter-wobble": {
@@ -650,10 +654,10 @@ const mixTypes = {
       `Throw ${a}'s last word into an echo.`,
       `Leave a trail of ${a} and step into ${b}.`,
     ],
-    steps: ({ a, b, echo }) => [
-      `Pick a clear vocal or hit at the end of a phrase in ${a}.`,
-      `Turn on ${echo}, then pull the fader down so only the tail is left.`,
-      `Start ${b} at its own tempo from a hot cue.`,
+    steps: ({ a, b, echoSetup }) => [
+      `${echoSetup}.`,
+      `On a clear vocal or hit at the end of a phrase in ${a}, turn the echo on, then pull the fader down so only the tail is left.`,
+      `Start ${b} at its own tempo from a hot cue. Turn the echo off once the tail is gone.`,
     ],
   },
   "reverb-wash": {
@@ -670,10 +674,10 @@ const mixTypes = {
       `Wash ${a} out and reset the room.`,
       `Blur ${a} until ${b} is ready.`,
     ],
-    steps: ({ a, b, reverb, reverbFull }) => [
-      `Get ${reverb} ready on ${a}.`,
-      `At the end of a phrase, ${reverbFull} and pull the fader down.`,
-      `Bring ${b} in from its calm intro while the tail fades.`,
+    steps: ({ b, reverbSetup, reverbFull }) => [
+      `${reverbSetup}.`,
+      `At the end of a phrase, ${reverbFull}, then pull the fader down.`,
+      `Bring ${b} in from its calm intro while the tail fades. Then turn the reverb off.`,
     ],
   },
   "breakdown-crossover": {
@@ -710,9 +714,9 @@ const mixTypes = {
       `Change speed in plain sight.`,
     ],
     steps: ({ a, b, aBpm, bBpm, whole, grooveLoop, keyLock }) => [
-      `Turn on ${keyLock} and set ${b} to ${aBpm} BPM.`,
-      `Loop ${grooveLoop} beats of ${a}'s groove and blend ${b} in.`,
-      `Move both songs gradually to ${bBpm} BPM over ${whole} beats, then drop the loop.`,
+      `Set the tempo range to wide on both decks and turn on ${keyLock} too.`,
+      `Turn on sync so ${b} starts at ${aBpm} BPM. Loop ${grooveLoop} beats of ${a}'s groove and blend ${b} in.`,
+      `Make ${b} the master deck and move its tempo slowly to ${bBpm} BPM over ${whole} beats, so ${a} follows. Then fade ${a} out.`,
     ],
   },
   "smart-fader-glide": {
@@ -787,7 +791,7 @@ const mixTypes = {
     ],
     steps: ({ a, b }) => [
       `Set a hot cue on a big moment in ${b}.`,
-      `On the last beat of ${a}'s phrase, flick the jog wheel backwards and cut the fader.`,
+      `On the last beat of ${a}'s phrase, flick the top of the jog wheel backwards, then cut the fader.`,
       `Hit ${b} on the next beat.`,
     ],
   },
@@ -907,7 +911,7 @@ const mixTypes = {
     steps: ({ a, b, filterKnob, noBass }) => [
       `Turn ${a}'s ${filterKnob} slowly to the left over 16 beats, so the highs disappear.`,
       `Start ${b}'s intro at the next phrase, ${noBass}.`,
-      `Cut ${a} completely, then turn ${b}'s low EQ knob back to the middle.`,
+      `Cut ${a} completely, then turn ${b}'s low EQ knob and ${a}'s filter back to the middle.`,
     ],
   },
   "beatless-reset": {
@@ -924,10 +928,11 @@ const mixTypes = {
       `Leave a pause so ${b} feels like a new chapter.`,
       `Let the beat stop before ${b} begins.`,
     ],
-    steps: ({ a, b, echo }) => [
+    steps: ({ a, b, echoSetup }) => [
       `Set a hot cue on a soft part of ${b} with no drums.`,
-      `End ${a} at the close of a phrase with ${echo}.`,
-      `Let the tail ring for a few seconds, then fade ${b} in at its own tempo.`,
+      `${echoSetup}.`,
+      `At the end of a phrase in ${a}, turn the echo on and pull the fader down.`,
+      `Let the tail ring for a few seconds, then fade ${b} in at its own tempo and turn the echo off.`,
     ],
   },
   "let-it-finish": {
@@ -963,10 +968,11 @@ const mixTypes = {
       `Turn ${a} into mist, then bring in ${b}.`,
       `Invent a quiet moment and let ${b} fill it.`,
     ],
-    steps: ({ a, b, filterKnob, reverb }) => [
+    steps: ({ a, b, filterKnob, reverbSetup, reverbHalf }) => [
+      `${reverbSetup}.`,
       `At the start of a phrase, turn ${a}'s ${filterKnob} to the right until the bass is gone.`,
-      `Add ${reverb} to ${a} and let it float for 8 beats.`,
-      `Bring ${b} in on the next phrase and fade ${a} away.`,
+      `Then ${reverbHalf} and let ${a} float for 8 beats.`,
+      `Bring ${b} in on the next phrase and fade ${a} away. Then turn the reverb off and ${a}'s filter back to the middle.`,
     ],
   },
 } satisfies Record<string, MixType>;

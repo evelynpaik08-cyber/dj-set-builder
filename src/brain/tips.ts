@@ -167,7 +167,7 @@ export function shortTitle(title: string): string {
 const bpmText = (bpm: number | null) => (bpm === null ? "?" : String(Math.round(bpm)));
 
 function blanksFor({ a, b, key, shift, energy, tempo }: Pair, type: MixType, gear: Gear): Blanks {
-  const { controls, software, beatFx, filterKnob } = gear;
+  const { controls, software, beatFx, filterKnob, smartCfx } = gear;
   const rekordbox = software === "rekordbox";
   let [aName, bName] = [shortTitle(a.title), shortTitle(b.title)];
   if (aName === bName) [aName, bName] = [a.title, b.title];
@@ -184,6 +184,9 @@ function blanksFor({ a, b, key, shift, energy, tempo }: Pair, type: MixType, gea
   const long = energy === "steady" && (key === "match" || type.key === "fixable");
   const half = long ? 32 : 16;
   const echoBeats = { up: "1/2 beat", steady: "3/4 beat", down: "1 beat" }[energy];
+  const filter = !rekordbox
+    ? filterKnob
+    : `${filterKnob} (set to Filter${smartCfx ? ", with SMART CFX off" : ""})`;
   const semitones = Math.abs(shift ?? 0);
 
   return {
@@ -204,14 +207,20 @@ function blanksFor({ a, b, key, shift, energy, tempo }: Pair, type: MixType, gea
     noBass: `with ${bName}'s low EQ knob all the way left`,
     swapBass: `swap the bass: turn ${aName}'s low EQ knob all the way left and ${bName}'s back to the middle`,
     // Turning right removes the bass, and turning left removes the highs.
-    filterKnob: rekordbox ? `${filterKnob} (set to Filter)` : filterKnob,
+    filterKnob: filter,
     thinOut: controls.has("filter")
-      ? `turning ${aName}'s ${filterKnob} to the right`
+      ? `turning ${aName}'s ${filter} to the right`
       : `turning ${aName}'s low EQ knob to the left`,
-    echo: beatFx ? `Beat FX Echo at ${echoBeats}` : `your echo effect at ${echoBeats}`,
-    reverb: beatFx ? "Beat FX Reverb" : "your reverb effect",
+    // Beat FX is silent unless it's on the right channel with LEVEL/DEPTH turned up.
+    echoSetup: beatFx
+      ? `Set Beat FX to Echo: ${echoBeats}, ${aName}'s channel, LEVEL/DEPTH at about 3 o'clock`
+      : `Set your echo effect on ${aName} to ${echoBeats}`,
+    reverbSetup: beatFx
+      ? `Set Beat FX to Reverb on ${aName}'s channel and turn it on, with LEVEL/DEPTH all the way left`
+      : `Turn on your reverb effect for ${aName}, with its amount at zero`,
+    reverbHalf: beatFx ? "turn LEVEL/DEPTH to the middle" : "turn the reverb up halfway",
     reverbFull: beatFx ? "turn LEVEL/DEPTH all the way right" : "turn the reverb all the way up",
-    noiseKnob: filterKnob,
+    noiseKnob: smartCfx ? `${filterKnob} (with SMART CFX off)` : filterKnob,
     rollPads: rekordbox ? "in your Pad FX" : "in your effects or pads",
     keyShift: rekordbox ? "the Key Shift pads" : "your key shift control",
     keyLock: rekordbox
@@ -219,8 +228,8 @@ function blanksFor({ a, b, key, shift, energy, tempo }: Pair, type: MixType, gea
       : "key lock, which keeps the key the same,",
     brakeSetup:
       rekordbox
-        ? "In rekordbox, set the vinyl stop speed to slow before your set."
-        : "In your DJ software, set the platter's stop time to slow before your set.",
+        ? "Before your set, open Preferences in rekordbox, then the Controller tab, and turn the deck's stop time to about 10 o'clock."
+        : "Before your set, find the stop time (or brake) setting in your DJ software and make it slow, so a paused song takes about a beat to stop.",
   };
 }
 
