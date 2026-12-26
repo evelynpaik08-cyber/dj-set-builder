@@ -1,18 +1,20 @@
 import { useRef, useState } from "react";
 import { EmptyBeats, EmptyDeck } from "./EmptyDecks";
 import { ShapeMeter } from "./EnergyMeter";
-import { type Loaded, loadPlaylist } from "./loadPlaylist";
+import { type Loaded, loadPlaylist } from "./songData";
 import { BottomBar, HeaderButton, Stage } from "./Stage";
 
 type Props = {
   onLoad: (loaded: Loaded, link: string) => void;
   onSample: () => void;
+  /** Starts with an empty list. */
+  onSearch: () => void;
   /** Missing when no playlist has been loaded yet. */
   onBack: (() => void) | undefined;
 };
 
 /** Where a set starts: two empty decks and a place for a playlist link. */
-export function LoadScreen({ onLoad, onSample, onBack }: Props) {
+export function LoadScreen({ onLoad, onSample, onSearch, onBack }: Props) {
   const [link, setLink] = useState("");
   const [loading, setLoading] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -87,13 +89,21 @@ export function LoadScreen({ onLoad, onSample, onBack }: Props) {
               {problem}
             </p>
           )}
-          <button
-            type="button"
-            onClick={onSample}
-            className="mt-2 cursor-pointer py-2.5 text-[15px] text-ink-soft underline decoration-white/40 underline-offset-4 transition-colors duration-150 hover:text-ink hover:decoration-ink"
-          >
-            Try a sample playlist
-          </button>
+          <div className="mt-2 flex flex-wrap gap-x-6">
+            {[
+              { label: "Pick songs one by one", onClick: onSearch },
+              { label: "Try a sample playlist", onClick: onSample },
+            ].map(({ label, onClick }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={onClick}
+                className="cursor-pointer py-2.5 text-[15px] text-ink-soft underline decoration-white/40 underline-offset-4 transition-colors duration-150 hover:text-ink hover:decoration-ink"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </section>
       </Stage>
       <BottomBar>

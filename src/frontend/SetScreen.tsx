@@ -24,6 +24,8 @@ const gear = otherGear();
 type Props = {
   /** The playlist's page on Spotify, if it has one. */
   address?: string;
+  /** What to call it when it has no page. */
+  name?: string;
   /** How the energy moves through the set. Reshuffling keeps to it. */
   shape: Shape;
   /** A new set, or one from an earlier visit. It has at least two songs. */
@@ -36,7 +38,7 @@ type Props = {
   onEdit: (id: string, details: SongDetails) => void;
 };
 
-export function SetScreen({ address, shape, start, onProgress, onNewSet, onEdit }: Props) {
+export function SetScreen({ address, name, shape, start, onProgress, onNewSet, onEdit }: Props) {
   const [songs, setSongs] = useState(start.songs);
   /** The current transition, and the one shown before it, so records know which way to turn. */
   const [{ spot, from }, setPlace] = useState({ spot: start.spot, from: start.spot });
@@ -193,7 +195,7 @@ export function SetScreen({ address, shape, start, onProgress, onNewSet, onEdit 
       <Stage
         header={
           <>
-            {address ? <SpotifyLink href={address} short>Open Spotify</SpotifyLink> : <p className="truncate max-md:hidden">Sample playlist</p>}
+            {address ? <SpotifyLink href={address} short>Open Spotify</SpotifyLink> : <p className="truncate max-md:hidden">{name}</p>}
             <HeaderButton onClick={onNewSet}>New set</HeaderButton>
           </>
         }

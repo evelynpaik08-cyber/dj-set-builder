@@ -4,9 +4,11 @@ import { Activity, useEffect, useRef, useState, useSyncExternalStore } from "rea
 import { otherGear } from "@/brain/gear";
 import { DEFAULT_MINUTES, suggestOrder } from "@/brain/order";
 import { suggestTips } from "@/brain/tips";
+import { rankEnergy } from "@/shared/energy";
+import type { Song } from "@/shared/song";
 import { testPlaylist } from "@/shared/testPlaylist";
 import { LoadScreen } from "./LoadScreen";
-import type { Loaded } from "./loadPlaylist";
+import type { Loaded } from "./songData";
 import {
   addEdit,
   applyEdits,
@@ -24,7 +26,7 @@ import type { SongDetails } from "./SongEditor";
 import { playlistAddress } from "./Spotify";
 
 /** Its songs are made up, so their links lead nowhere. */
-const SAMPLE: Playlist = { songs: testPlaylist.map((song) => ({ ...song, link: null })) };
+const SAMPLE: Playlist = { name: "Sample playlist", songs: testPlaylist.map((song) => ({ ...song, link: null })) };
 
 function noticeFor({ songs, leftOut, songDataDown }: Loaded): string | undefined {
   if (songDataDown) return "Segwave couldn't look up BPMs and keys just now. Load the playlist again in a few minutes.";
@@ -72,6 +74,17 @@ function Screens() {
       wishes: { ...wishes, mustPlays: [] },
     });
 
+  /** Switching from picking songs one by one to a playlist keeps the songs picked so far. */
+  const openPlaylist = (loaded: Playlist) => {
+    if (!playlist?.byHand) return open(loaded);
+    const inPlaylist = new Set(loaded.songs.map((song) => song.id));
+    const picked = playlist.songs.filter((song) => !inPlaylist.has(song.id));
+    change({
+      screen: "setup",
+      playlist: { ...loaded, songs: applyEdits(rankEnergy([...picked, ...loaded.songs]), edits) },
+    });
+  };
+
   const edit = (id: string, details: SongDetails) => {
     const song = [...(playlist?.songs ?? []), ...(progress.current?.songs ?? [])].find((song) => song.id === id);
     change({
@@ -82,6 +95,23 @@ function Screens() {
       },
     });
   };
+
+  /** Anyone who goes looking for a song wants to play it, so it starts as a must-play. */
+  const add = (song: Song) => {
+    if (!playlist) return;
+    // Energy compares the songs with each other, so a new one can shift the rest.
+    const songs = applyEdits(rankEnergy([song, ...playlist.songs]), edits);
+    change({
+      playlist: { ...playlist, songs, notice: undefined },
+      wishes: { ...wishes, mustPlays: [...wishes.mustPlays, song.id] },
+    });
+  };
+
+  const remove = (id: string) =>
+    change({
+      playlist: playlist && { ...playlist, songs: playlist.songs.filter((song) => song.id !== id) },
+      wishes: { ...wishes, mustPlays: wishes.mustPlays.filter((other) => other !== id) },
+    });
 
   const make = () => {
     if (!playlist) return;
@@ -101,7 +131,7 @@ function Screens() {
     setStart(startProgress(songs, tips, shown));
     change({
       screen: "set",
-      set: { number: (set?.number ?? 0) + 1, address: playlist.address, shape: wishes.shape },
+      set: { number: (set?.number ?? 0) + 1, address: playlist.address, name: playlist.name, shape: wishes.shape },
     });
     window.scrollTo({ top: 0 });
   };
@@ -110,8 +140,9 @@ function Screens() {
     <>
       {screen === "load" && (
         <LoadScreen
-          onLoad={(loaded, link) => open({ songs: loaded.songs, address: playlistAddress(link), notice: noticeFor(loaded) })}
+          onLoad={(loaded, link) => openPlaylist({ songs: loaded.songs, address: playlistAddress(link), notice: noticeFor(loaded) })}
           onSample={() => open(SAMPLE)}
+          onSearch={() => (playlist?.byHand ? change({ screen: "setup" }) : open({ name: "Your songs", byHand: true, songs: [] }))}
           onBack={playlist && (() => change({ screen: "setup" }))}
         />
       )}
@@ -120,6 +151,8 @@ function Screens() {
           {...playlist}
           wishes={wishes}
           onChange={(wishes) => change({ wishes })}
+          onAdd={add}
+          onRemove={remove}
           onEdit={edit}
           onMake={make}
           onChangePlaylist={() => change({ screen: "load" })}
@@ -132,6 +165,7 @@ function Screens() {
           <SetScreen
             key={set.number}
             address={set.address}
+            name={set.name}
             shape={set.shape}
             start={start}
             onProgress={keep}
