@@ -6,7 +6,7 @@ import { keyMove, shiftToFit, tempoMatch } from "./match";
 import { MIX_IDS, MIX_TYPES, type MixId } from "./mixTypes";
 import { suggestOrder } from "./order";
 import { SHAPES, type Shape } from "./shapes";
-import { shortTitle, suggestTips, switchTip, type Tip } from "./tips";
+import { pairId, shortTitle, suggestTips, switchTip, updateTips, type Tip } from "./tips";
 
 const flx4 = gearFor("ddj-flx4");
 const basic = otherGear();
@@ -319,4 +319,21 @@ test("tips fit the sets the app suggests", () => {
     const { songs } = suggestOrder({ songs: testPlaylist, shape });
     expect(suggestTips(songs, { gear: flx4 })).toHaveLength(songs.length - 1);
   }
+});
+
+describe("updateTips", () => {
+  const songs = ["a", "b", "c", "d"].map((id) => song(id));
+  const [a, b, c, d] = songs;
+  const start = updateTips(songs, {}, { gear: flx4 });
+
+  test("gives every pair a tip", () => {
+    expect(Object.keys(start)).toEqual([pairId(a, b), pairId(b, c), pairId(c, d)]);
+  });
+
+  test("keeps the tips of pairs that stay together, and of old pairs", () => {
+    const moved = updateTips([a, c, d, b], start, { gear: flx4, shown: Object.values(start).map((tip) => tip.mix) });
+    for (const pair of Object.keys(start)) expect(moved[pair]).toBe(start[pair]);
+    expect(moved[pairId(a, c)]).toBeDefined();
+    expect(moved[pairId(d, b)]).toBeDefined();
+  });
 });

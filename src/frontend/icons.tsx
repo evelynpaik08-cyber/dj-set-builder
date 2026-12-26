@@ -40,6 +40,13 @@ export const MoreIcon = () => (
   </Icon>
 );
 
+/** The handle for dragging a song. */
+export const DragIcon = () => (
+  <Icon>
+    <path d="M4 6h12M4 10h12M4 14h12" />
+  </Icon>
+);
+
 export const BackIcon = () => (
   <Icon>
     <path d="m14.5 3.5-10 6.5 10 6.5z" fill="currentColor" stroke="none" />

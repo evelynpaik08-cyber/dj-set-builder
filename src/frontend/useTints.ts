@@ -23,9 +23,12 @@ async function readCover(url: string): Promise<Hue[]> {
 export function useTints(songs: Song[]): string[] {
   const [hues, setHues] = useState<Record<string, Hue[]>>({});
 
+  // Sorted into one string, so that moving songs around doesn't read the covers again.
+  const covers = [...new Set(songs.flatMap((song) => song.coverUrl ?? []))].sort().join("\n");
+
   useEffect(() => {
     let current = true;
-    const urls = [...new Set(songs.flatMap((song) => song.coverUrl ?? []))];
+    const urls = covers.split("\n").filter(Boolean);
     // All at once, so colors settle a single time.
     Promise.all(urls.map(async (url) => [url, await readCover(url).catch(() => [])] as const)).then((read) => {
       if (current) setHues(Object.fromEntries(read));
@@ -33,7 +36,7 @@ export function useTints(songs: Song[]): string[] {
     return () => {
       current = false;
     };
-  }, [songs]);
+  }, [covers]);
 
   return useMemo(() => tintsFor(songs.map((song) => hues[song.coverUrl ?? ""])), [songs, hues]);
 }

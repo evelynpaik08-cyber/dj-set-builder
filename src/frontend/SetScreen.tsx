@@ -1,8 +1,9 @@
 "use client";
 
+import { arrayMove } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { otherGear } from "@/brain/gear";
-import { songNames, switchTip, type Tip } from "@/brain/tips";
+import { pairId, songNames, switchTip, updateTips, type Tip } from "@/brain/tips";
 import type { Song } from "@/shared/song";
 import { BeatRows } from "./BeatRows";
 import { EnergyMeter } from "./EnergyMeter";
@@ -19,24 +20,30 @@ const gear = otherGear();
 type Props = {
   /** The set's name. */
   name: string;
-  /** In set order, with at least two songs. */
+  /** In the suggested order, with at least two songs. */
   songs: Song[];
-  /** One for each transition. */
+  /** One for each transition, in order. */
   tips: Tip[];
 };
 
-export function SetScreen({ name, songs, tips: firstTips }: Props) {
+export function SetScreen({ name, songs: suggested, tips: firstTips }: Props) {
+  const [songs, setSongs] = useState(suggested);
   /** The current transition, and the one shown before it, so records know which way to turn. */
   const [{ spot, from }, setPlace] = useState({ spot: 0, from: 0 });
-  const [tips, setTips] = useState(firstTips);
+  // Everything about a mix is kept by its pair of songs, so it survives when songs move.
+  const [tips, setTips] = useState(() =>
+    Object.fromEntries(firstTips.map((tip, i) => [pairId(suggested[i], suggested[i + 1]), tip])),
+  );
   const [shown, setShown] = useState(() => firstTips.map((tip) => tip.mix));
-  const [ratings, setRatings] = useState<Partial<Record<number, Rating>>>({});
+  const [ratings, setRatings] = useState<Partial<Record<string, Rating>>>({});
   /** What each switch replaced, newest last, so it can be undone. */
-  const [replaced, setReplaced] = useState<Partial<Record<number, { tip: Tip; rating?: Rating }[]>>>({});
+  const [replaced, setReplaced] = useState<Partial<Record<string, { tip: Tip; rating?: Rating }[]>>>({});
   const list = useRef<HTMLDivElement>(null);
   const tints = useTints(songs);
 
   const last = songs.length - 2;
+  const pair = pairId(songs[spot], songs[spot + 1]);
+  const tip = tips[pair];
   const goTo = useCallback(
     (pick: (now: number) => number) =>
       setPlace((place) => {
@@ -53,10 +60,11 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
   useEffect(() => {
     const box = list.current;
     const row = box?.querySelector<HTMLElement>(`[data-spot="${Math.max(0, spot - 1)}"]`);
-    if (!box || !row || box.scrollHeight <= box.clientHeight) return;
+    // After a drag, the list stays where the person is looking.
+    if (spot === from || !box || !row || box.scrollHeight <= box.clientHeight) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     box.scrollTo({ top: row.offsetTop - 30, behavior: calm ? "instant" : "smooth" });
-  }, [spot]);
+  }, [spot, from]);
 
   /** Shows the mix into a song. The first song has none, so it shows the mix out of it. */
   const pick = (song: number) => {
@@ -67,25 +75,38 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
 
   /** Tapping a rating again takes it off. */
   const rate = (rating: Rating) =>
-    setRatings({ ...ratings, [spot]: ratings[spot] === rating ? undefined : rating });
+    setRatings({ ...ratings, [pair]: ratings[pair] === rating ? undefined : rating });
 
   const switchMix = () => {
-    const tried = (replaced[spot] ?? []).map((before) => before.tip.mix);
-    const tip = switchTip(songs[spot], songs[spot + 1], tips[spot].mix, { gear, shown }, tried);
-    setReplaced({ ...replaced, [spot]: [...(replaced[spot] ?? []), { tip: tips[spot], rating: ratings[spot] }] });
-    setTips(tips.with(spot, tip));
-    setShown([...shown, tip.mix]);
+    const earlier = replaced[pair] ?? [];
+    const tried = earlier.map((before) => before.tip.mix);
+    const other = switchTip(songs[spot], songs[spot + 1], tip.mix, { gear, shown }, tried);
+    setReplaced({ ...replaced, [pair]: [...earlier, { tip, rating: ratings[pair] }] });
+    setTips({ ...tips, [pair]: other });
+    setShown([...shown, other.mix]);
     // The rating was for the old mix.
-    setRatings({ ...ratings, [spot]: undefined });
+    setRatings({ ...ratings, [pair]: undefined });
   };
 
   /** Brings back the mix from before the last switch, with its rating. */
   const undoSwitch = () => {
-    const before = replaced[spot]?.at(-1);
+    const before = replaced[pair]?.at(-1);
     if (!before) return;
-    setReplaced({ ...replaced, [spot]: replaced[spot]?.slice(0, -1) });
-    setTips(tips.with(spot, before.tip));
-    setRatings({ ...ratings, [spot]: before.rating });
+    setReplaced({ ...replaced, [pair]: replaced[pair]?.slice(0, -1) });
+    setTips({ ...tips, [pair]: before.tip });
+    setRatings({ ...ratings, [pair]: before.rating });
+  };
+
+  /** Puts a song in another place. The song playing now keeps playing. */
+  const moveSong = (start: number, end: number) => {
+    const moved = arrayMove(songs, start, end);
+    const nextTips = updateTips(moved, tips, { gear, shown });
+    const added = Object.keys(nextTips).filter((id) => !tips[id]);
+    setSongs(moved);
+    setTips(nextTips);
+    setShown([...shown, ...added.map((id) => nextTips[id].mix)]);
+    const to = Math.min(last, moved.indexOf(songs[spot]));
+    setPlace({ spot: to, from: to });
   };
 
   // The same keys are named in the buttons' tooltips.
@@ -125,7 +146,7 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
         <p className="truncate">{name}</p>
       </header>
 
-      <BeatRows shape={tips[spot].shape} songs={[now.id, next.id]} />
+      <BeatRows shape={tip.shape} songs={[now.id, next.id]} />
 
       <main
         {...swipe}
@@ -134,17 +155,17 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
         <Turntable song={now} tag="Now" tint={tints[spot]} turn={turn} />
         <div className="col-span-2 row-start-2 flex max-md:pt-2 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1">
           <Guide
-            tip={tips[spot]}
+            tip={tip}
             spot={spot}
             place={`${spot + 1}/${last + 1}${spot === last ? " last mix" : ""}`}
             songs={[
               { name: names[0], tint: tints[spot] },
               { name: names[1], tint: tints[spot + 1] },
             ]}
-            rating={ratings[spot]}
+            rating={ratings[pair]}
             onRate={rate}
             onSwitch={switchMix}
-            onUndo={replaced[spot]?.length ? undoSwitch : undefined}
+            onUndo={replaced[pair]?.length ? undoSwitch : undefined}
           />
         </div>
         <Turntable song={next} tag="Next" tint={tints[spot + 1]} turn={turn} />
@@ -184,7 +205,14 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
       </div>
 
       <div ref={list} className="relative max-md:mt-8 md:min-h-20 md:flex-1 md:overflow-y-auto">
-        <SongList songs={songs} spot={spot} tints={tints} ratings={ratings} onPick={pick} />
+        <SongList
+          songs={songs}
+          spot={spot}
+          tints={tints}
+          ratings={songs.slice(1).map((song, i) => ratings[pairId(songs[i], song)])}
+          onPick={pick}
+          onMove={moveSong}
+        />
       </div>
     </div>
   );
