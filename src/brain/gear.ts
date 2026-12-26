@@ -24,6 +24,8 @@ type Board = {
   beatFx?: true;
   /** What's printed on the filter knob, if we checked. */
   filterLabel?: "CFX" | "FILTER";
+  /** Has a SMART CFX button, which stops the CFX knob from being a plain filter. */
+  smartCfx?: true;
 };
 
 const BASIC_FX: Control[] = ["filter", "echo", "reverb"];
@@ -36,6 +38,7 @@ export const BOARDS = {
     software: ["rekordbox", "Serato", "djay", "Traktor"],
     controls: [...PIONEER, "smart-fader"],
     beatFx: true,
+    smartCfx: true,
   },
   "ddj-flx2": {
     name: "DDJ-FLX2",
@@ -122,6 +125,7 @@ export type Gear = {
   /** Null when we don't know it, so tips use general words. */
   software: Software | null;
   beatFx: boolean;
+  smartCfx: boolean;
   /** What to call the filter knob, using the name printed on it when we know it. */
   filterKnob: string;
 };
@@ -138,6 +142,7 @@ export function gearFor(id: BoardId, software?: Software): Gear {
     ),
     software: used,
     beatFx: board.beatFx ?? false,
+    smartCfx: board.smartCfx ?? false,
     filterKnob: board.filterLabel ? `${board.filterLabel} knob` : "filter knob",
   };
 }
@@ -148,5 +153,11 @@ export function gearFor(id: BoardId, software?: Software): Gear {
  * whatever controls the person has ticked.
  */
 export function otherGear(ticked: Control[] = []): Gear {
-  return { controls: new Set(ticked), software: null, beatFx: false, filterKnob: "filter knob" };
+  return {
+    controls: new Set(ticked),
+    software: null,
+    beatFx: false,
+    smartCfx: false,
+    filterKnob: "filter knob",
+  };
 }
