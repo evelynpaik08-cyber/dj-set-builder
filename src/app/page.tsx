@@ -9,5 +9,5 @@ export default function Home() {
   const { songs } = suggestOrder({ songs: testPlaylist, shape: "slow-build" });
   // Nobody has picked a board yet, so tips use only controls that every board has.
   const tips = suggestTips(songs, { gear: otherGear() });
-  return <SetScreen songs={songs} tips={tips} />;
+  return <SetScreen name="Made-up playlist" songs={songs} tips={tips} />;
 }

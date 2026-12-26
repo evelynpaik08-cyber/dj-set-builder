@@ -1,61 +1,34 @@
 import type { Song } from "@/shared/song";
 import { Cover } from "./Cover";
 
-const DOTS = 48;
-
-/** The platter turns with the crossfader, like a jog wheel. The cover stays still. */
-function Platter({ turn, moving }: { turn: number; moving: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 200 200"
-      className={`size-full ${moving ? "" : "transition-transform duration-700 ease-settle"}`}
-      style={{ transform: `rotate(${turn}deg)` }}
-      aria-hidden="true"
-    >
-      <circle cx="100" cy="100" r="99" className="fill-panel stroke-groove" />
-      <circle
-        cx="100"
-        cy="100"
-        r="93"
-        className="fill-none stroke-ink-soft"
-        strokeWidth="3"
-        strokeLinecap="round"
-        pathLength={DOTS}
-        strokeDasharray="0.001 0.999"
-      />
-      <circle cx="100" cy="100" r="86" className="fill-deck stroke-groove" />
-      <circle cx="100" cy="100" r="81" className="fill-none stroke-panel-high" />
-      <circle cx="100" cy="100" r="76" className="fill-none stroke-panel-high" />
-      {/* A mark that shows how far the platter has turned. */}
-      <path d="M100 17v13" className="stroke-ink" strokeWidth="3" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 type Props = {
   song: Song;
   /** What a screen reader calls this side. */
   label: string;
-  turn: number;
-  moving: boolean;
+  tint: string;
 };
 
-export function Turntable({ song, label, turn, moving }: Props) {
+export function Turntable({ song, label, tint }: Props) {
   return (
-    <section aria-label={label} className="flex min-w-0 flex-col items-center text-center">
-      <div className="relative aspect-square w-28 lg:w-full">
-        <Platter turn={turn} moving={moving} />
-        <div className="absolute inset-[22%]">
-          <Cover song={song} />
-        </div>
-      </div>
-      <h2 className="mt-3 line-clamp-2 w-full text-base leading-tight font-semibold text-balance wrap-anywhere lg:mt-5 lg:text-xl">
+    <section aria-label={label} className="flex min-w-0 flex-col px-3 py-2.5 max-md:first:pl-4 max-md:last:pr-4 md:p-5 lg:px-6">
+      <h2 className="truncate text-[15px] leading-5 font-semibold md:text-lg md:leading-6" style={{ color: tint }}>
         {song.title}
       </h2>
-      <p className="mt-1.5 text-sm text-ink-soft tabular-nums lg:text-lg">
-        <span className="font-medium text-ink">{song.bpm === null ? "?" : Math.round(song.bpm)}</span> BPM
-        <span className="mx-2 text-groove" aria-hidden="true">|</span>
-        <span className="font-medium whitespace-nowrap text-ink">{song.key ?? "Key unknown"}</span>
+      <p className="truncate text-xs leading-4 text-ink-dim md:text-[13px] md:leading-5">{song.artists.join(", ")}</p>
+      <div className="flex flex-1 items-center justify-center py-1">
+        {/* The picture has a soft shadow around the record, so it reaches a little past the padding. */}
+        <div className="relative -mx-3 aspect-square w-[min(9.5rem,100%+1.5rem)] shrink-0 bg-[url(/record.webp)] bg-contain md:w-[calc(100%+1.5rem)]">
+          <div className="absolute inset-[32%]">
+            <Cover song={song} />
+          </div>
+        </div>
+      </div>
+      <p className="flex items-baseline gap-1.5 font-mono text-xs text-ink-dim md:text-[13px]">
+        <span className="text-[22px] leading-6 font-bold tracking-tight text-ink md:text-[34px] md:leading-9">
+          {song.bpm === null ? "?" : Math.round(song.bpm)}
+        </span>
+        BPM
+        <span className="ml-auto text-[13px] font-semibold whitespace-nowrap text-ink md:text-base">{song.key ?? "No key"}</span>
       </p>
     </section>
   );

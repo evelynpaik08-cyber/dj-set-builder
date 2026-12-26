@@ -14,6 +14,9 @@ const sound = (
   speechiness: number,
 ): Sound => ({ danceability, valence, acousticness, instrumentalness, speechiness });
 
+/** Real covers can be missing, so some of these are too. */
+const noCover = ["t15", "t16", "t17"];
+
 function found(
   id: string,
   title: string,
@@ -36,7 +39,7 @@ function found(
     intensity: null,
     sound: songSound,
     link: `https://open.spotify.com/track/made-up-${id}`,
-    coverUrl: null,
+    coverUrl: noCover.includes(id) ? null : `/made-up/${id}.webp`,
     parts,
   };
 }

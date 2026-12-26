@@ -1,75 +1,69 @@
-import type { ReactNode } from "react";
 import type { Tip } from "@/brain/tips";
-import { CleanIcon, RoughIcon, SwitchIcon } from "./icons";
+import { CheckIcon, SwitchIcon } from "./icons";
+import { splitNames } from "./splitNames";
 
 /** How practice went: it works, or it still needs work. */
 export type Rating = "clean" | "rough";
 
-type PadProps = {
-  icon: ReactNode;
-  children: string;
-  onClick: () => void;
-  /** Lit pads stay on. Leave it out for a pad that only does something once. */
-  lit?: boolean;
-};
-
-function Pad({ icon, children, onClick, lit }: PadProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={lit}
-      className={`flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border font-medium transition-[background-color,border-color,transform] duration-150 active:translate-y-px ${
-        lit
-          ? "border-accent bg-accent text-deck"
-          : "border-groove bg-panel hover:bg-panel-high"
-      }`}
-    >
-      {icon}
-      {children}
-    </button>
-  );
-}
-
 type Props = {
   tip: Tip;
-  /** Such as "3 of 13". */
-  place: string;
+  /** The two songs as the tip names them, with their colors. */
+  songs: { name: string; tint: string }[];
   rating: Rating | undefined;
   onRate: (rating: Rating) => void;
   onSwitch: () => void;
 };
 
-export function Guide({ tip, place, rating, onRate, onSwitch }: Props) {
+const key =
+  "flex h-11 cursor-pointer items-center justify-center gap-2 border border-key-edge text-[15px] transition-colors duration-150 active:bg-key-on md:h-10 md:text-sm";
+
+export function Guide({ tip, songs, rating, onRate, onSwitch }: Props) {
+  /** The text, with each song's name in its color. */
+  const tinted = (text: string) =>
+    splitNames(text, songs.map((song) => song.name)).map(({ text: part, name }, i) =>
+      name === null ? (
+        part
+      ) : (
+        <span key={i} style={{ color: songs[name].tint }}>
+          {part}
+        </span>
+      ),
+    );
+
   return (
-    <section aria-label="Transition" className="flex min-w-0 flex-col">
-      {/* Leaves room for the longest tips on wide screens, so the pads stay in one place. */}
-      <div aria-live="polite" className="flex-1 lg:min-h-[21rem]">
-        <p className="text-sm text-ink-soft tabular-nums lg:text-base">Transition {place}</p>
-        <h2 className="mt-1 text-3xl leading-tight font-semibold text-balance lg:text-4xl">{tip.name}</h2>
-        <p className="mt-2 text-lg leading-snug text-pretty lg:text-xl">{tip.line}</p>
-        <ol className="mt-5 max-w-[60ch] space-y-2.5 leading-snug lg:text-lg lg:leading-snug">
+    <section aria-label="Transition" className="flex min-w-0 flex-1 flex-col px-4 md:px-7 lg:px-10">
+      <div aria-live="polite" className="flex-1 pt-3.5 pb-4 md:pt-5">
+        <h2 className="text-2xl leading-8 font-bold tracking-tight text-balance md:text-[28px] md:leading-9">{tip.name}</h2>
+        <p className="mt-0.5 text-[15px] leading-snug text-pretty text-ink-soft md:text-base">{tip.line}</p>
+        <ol className="mt-3 max-w-[72ch] space-y-2.5 text-[15px] leading-snug text-[#ececec] md:mt-4 md:space-y-3">
           {tip.steps.map((step, i) => (
             <li key={step} className="flex gap-3">
-              <span className="w-4 shrink-0 font-medium text-ink-soft tabular-nums">{i + 1}</span>
-              <span className="text-pretty">{step}</span>
+              <span className="w-4 shrink-0 font-mono text-ink-dim">{i + 1}</span>
+              <span className="min-w-0 text-pretty wrap-anywhere">{tinted(step)}</span>
             </li>
           ))}
         </ol>
-        <p className="mt-5 max-w-[60ch] text-pretty text-ink-soft">
-          <span className="font-medium text-ink">Why:</span> {tip.why}
-        </p>
+        <p className="mt-3 max-w-[72ch] text-sm leading-snug text-pretty text-ink-dim md:mt-4">{tip.why}</p>
       </div>
-      <div className="mt-6 flex gap-2.5">
-        <Pad icon={<CleanIcon />} lit={rating === "clean"} onClick={() => onRate("clean")}>
-          Clean
-        </Pad>
-        <Pad icon={<RoughIcon />} lit={rating === "rough"} onClick={() => onRate("rough")}>
-          Rough
-        </Pad>
-        <Pad icon={<SwitchIcon />} onClick={onSwitch}>
+      <div className="flex items-center border-t border-line py-3">
+        {(["clean", "rough"] as const).map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={rating === name}
+            onClick={() => onRate(name)}
+            className={`${key} w-28 ${name === "rough" ? "-ml-px rounded-r" : "rounded-l"} ${
+              rating === name ? "relative border-[#6b6b6b] bg-key-on" : "bg-key text-ink-soft hover:bg-key-high"
+            }`}
+          >
+            {rating === name && <CheckIcon />}
+            {name === "clean" ? "Clean" : "Rough"}
+          </button>
+        ))}
+        <button type="button" onClick={onSwitch} className={`${key} ml-auto w-28 rounded bg-key text-ink-soft hover:bg-key-high`}>
+          <SwitchIcon />
           Switch
-        </Pad>
+        </button>
       </div>
     </section>
   );

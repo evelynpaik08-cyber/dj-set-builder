@@ -1,40 +1,63 @@
 @import "tailwindcss";
 
-/* Segwave's colors. Change one here and it changes everywhere.
-   The accent only marks what's current or switched on. */
+/* Segwave's colors: real black, white and grays. The only other colors on the
+   screen come from the two current songs' album covers (see frontend/tint.ts). */
 @theme {
-  /* The body of the gear. */
-  --color-deck: #111315;
-  /* Raised parts: the bottom bar, pads and platters. */
-  --color-panel: #1b1e21;
-  --color-panel-high: #272b2f;
-  /* Edges and grooves. */
-  --color-groove: #363b41;
-  --color-ink: #eceef0;
-  --color-ink-soft: #a3a9b0;
-  --color-accent: #ffa630;
-  --font-sans: var(--font-barlow), system-ui, sans-serif;
-  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Where the phone layout ends. Below this, the guide would be too narrow. */
+  --breakpoint-md: 56rem;
+  --color-ink: #fff;
+  --color-ink-soft: #d2d2d2;
+  --color-ink-dim: #969696;
+  /* Lines between parts. */
+  --color-line: #262626;
+  --color-line-soft: #171717;
+  /* Buttons: resting, pointed at, and switched on. */
+  --color-key: #0d0d0d;
+  --color-key-high: #1c1c1c;
+  --color-key-on: #2c2c2c;
+  --color-key-edge: #3a3a3a;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
 :root {
   color-scheme: dark;
-  scrollbar-color: var(--color-groove) var(--color-deck);
+  scrollbar-color: #444 transparent;
 }
 
 body {
-  background: var(--color-deck);
+  background: #000;
   color: var(--color-ink);
 }
 
 ::selection {
-  background: var(--color-accent);
-  color: var(--color-deck);
+  background: #fff;
+  color: #000;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+/* One song's column in the energy bar. The lights are cut out of a solid block,
+   so heights always land on a whole light. */
+.meter {
+  --step: 4px;
+  --bar: 72px;
+  height: var(--bar);
+  mask-image: repeating-linear-gradient(to top, #000 0 calc(var(--step) - 1.5px), transparent 0 var(--step));
+}
+
+.meter-lit {
+  height: calc(var(--energy) * var(--bar));
+  height: round(nearest, calc(var(--energy) * var(--bar)), var(--step));
+}
+
+@media (width < 56rem) {
+  .meter {
+    --bar: 48px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

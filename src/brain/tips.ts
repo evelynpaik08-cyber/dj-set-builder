@@ -164,14 +164,20 @@ export function shortTitle(title: string): string {
   return short || title;
 }
 
+/** What tips call the two songs: short titles, unless both would look the same. */
+export function songNames(a: Song, b: Song): [string, string] {
+  let [aName, bName] = [shortTitle(a.title), shortTitle(b.title)];
+  if (aName === bName) [aName, bName] = [a.title, b.title];
+  if (aName === bName) [aName, bName] = [`${aName} (first)`, `${bName} (second)`];
+  return [aName, bName];
+}
+
 const bpmText = (bpm: number | null) => (bpm === null ? "?" : String(Math.round(bpm)));
 
 function blanksFor({ a, b, key, shift, energy, tempo }: Pair, type: MixType, gear: Gear): Blanks {
   const { controls, software, beatFx, filterKnob, smartCfx } = gear;
   const rekordbox = software === "rekordbox";
-  let [aName, bName] = [shortTitle(a.title), shortTitle(b.title)];
-  if (aName === bName) [aName, bName] = [a.title, b.title];
-  if (aName === bName) [aName, bName] = [`${aName} (first)`, `${bName} (second)`];
+  const [aName, bName] = songNames(a, b);
 
   // In double time, the current song lines up with twice or half the next song's BPM.
   const doubled = tempo === "double" || tempo === "medium-double";

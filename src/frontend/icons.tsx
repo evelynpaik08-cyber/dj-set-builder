@@ -4,7 +4,7 @@ function Icon({ children }: { children: ReactNode }) {
   return (
     <svg
       viewBox="0 0 20 20"
-      className="size-5 shrink-0"
+      className="size-4 shrink-0"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.75"
@@ -17,15 +17,9 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
-export const CleanIcon = () => (
+export const CheckIcon = () => (
   <Icon>
     <path d="m4 10.5 4 4 8-9" />
-  </Icon>
-);
-
-export const RoughIcon = () => (
-  <Icon>
-    <path d="m2.5 11 3-5 3.5 8.5 3.5-10 2.5 7.5 2.5-3" />
   </Icon>
 );
 
@@ -35,14 +29,8 @@ export const SwitchIcon = () => (
   </Icon>
 );
 
-export const LeftIcon = () => (
+export const BackIcon = () => (
   <Icon>
-    <path d="M16 10H4M9 5l-5 5 5 5" />
-  </Icon>
-);
-
-export const RightIcon = () => (
-  <Icon>
-    <path d="M4 10h12M11 5l5 5-5 5" />
+    <path d="M12.5 4 6.5 10l6 6" />
   </Icon>
 );

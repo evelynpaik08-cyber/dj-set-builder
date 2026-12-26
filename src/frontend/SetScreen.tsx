@@ -1,38 +1,39 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { otherGear } from "@/brain/gear";
-import { switchTip, type Tip } from "@/brain/tips";
+import { songNames, switchTip, type Tip } from "@/brain/tips";
 import type { Song } from "@/shared/song";
-import { EnergyFader } from "./EnergyFader";
+import { EnergyMeter } from "./EnergyMeter";
 import { Guide, type Rating } from "./Guide";
+import { BackIcon } from "./icons";
 import { SongList } from "./SongList";
 import { Turntable } from "./Turntable";
-import { Wordmark } from "./Wordmark";
+import { useSwipe } from "./useSwipe";
+import { useTints } from "./useTints";
 
 const gear = otherGear();
 
-/** How far the platters turn between two transitions, in degrees. */
-const TURN = 120;
-
 type Props = {
+  /** The set's name. */
+  name: string;
   /** In set order, with at least two songs. */
   songs: Song[];
   /** One for each transition. */
   tips: Tip[];
 };
 
-export function SetScreen({ songs, tips: firstTips }: Props) {
+export function SetScreen({ name, songs, tips: firstTips }: Props) {
   const [spot, setSpot] = useState(0);
-  /** Where the crossfader is while it's being dragged. */
-  const [drag, setDrag] = useState<number | null>(null);
   const [tips, setTips] = useState(firstTips);
   const [shown, setShown] = useState(() => firstTips.map((tip) => tip.mix));
   const [ratings, setRatings] = useState<Partial<Record<number, Rating>>>({});
+  const list = useRef<HTMLDivElement>(null);
+  const tints = useTints(songs);
 
   const last = songs.length - 2;
-  const position = drag ?? spot;
-  const moving = drag !== null;
+  const move = (step: number) => setSpot((now) => Math.min(last, Math.max(0, now + step)));
+  const swipe = useSwipe(move);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -46,7 +47,16 @@ export function SetScreen({ songs, tips: firstTips }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [last]);
 
-  /** Tapping a lit pad again turns it off. */
+  // On wide screens the list scrolls by itself, so keep the current songs in view.
+  // The song before them stays visible too.
+  useEffect(() => {
+    const box = list.current;
+    const row = box?.querySelector<HTMLElement>(`[data-spot="${Math.max(0, spot - 1)}"]`);
+    if (!box || !row || box.scrollHeight <= box.clientHeight) return;
+    box.scrollTo({ top: row.offsetTop - 32 });
+  }, [spot]);
+
+  /** Tapping a rating again takes it off. */
   const rate = (rating: Rating) =>
     setRatings({ ...ratings, [spot]: ratings[spot] === rating ? undefined : rating });
 
@@ -58,47 +68,67 @@ export function SetScreen({ songs, tips: firstTips }: Props) {
     setRatings({ ...ratings, [spot]: undefined });
   };
 
-  const turn = position * TURN;
+  const [now, next] = [songs[spot], songs[spot + 1]];
+  const names = songNames(now, next);
   return (
-    <div className="mx-auto max-w-7xl pb-52 lg:pb-16">
-      <div className="flex flex-col px-4 lg:min-h-[calc(100dvh-5rem)] lg:px-10">
-        <header className="py-4 lg:py-6">
-          <Wordmark />
-        </header>
+    <div className="pb-24 md:flex md:h-dvh md:flex-col md:pb-0">
+      <header className="flex h-11 shrink-0 items-center gap-5 border-b border-line px-4 text-[13px] text-ink-dim md:px-5 lg:px-6">
+        <h1 className="text-[17px] font-bold tracking-tight text-ink">Segwave</h1>
+        <p className="truncate max-sm:hidden">{name}</p>
+        <p className="ml-auto whitespace-nowrap">
+          Transition{" "}
+          <span className="font-mono text-ink">
+            {spot + 1} of {last + 1}
+          </span>
+        </p>
+      </header>
 
-        <main className="grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,15rem)] lg:gap-x-14">
-          <Turntable song={songs[spot]} label="Playing now" turn={turn} moving={moving} />
-          <div className="col-span-2 row-start-2 grid lg:col-span-1 lg:col-start-2 lg:row-start-1">
-            <Guide
-              tip={tips[spot]}
-              place={`${spot + 1} of ${last + 1}`}
-              rating={ratings[spot]}
-              onRate={rate}
-              onSwitch={switchMix}
-            />
-          </div>
-          <Turntable song={songs[spot + 1]} label="Playing next" turn={turn} moving={moving} />
-        </main>
-
-        {/* On phones this stays at the bottom of the screen, within reach of a thumb. */}
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-groove bg-deck px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:mt-8 lg:flex lg:flex-1 lg:border-0 lg:p-0 lg:pb-6">
-          <EnergyFader
-            songs={songs}
-            spot={spot}
-            position={position}
-            moving={moving}
-            onDrag={(at) => {
-              setDrag(at);
-              setSpot(Math.round(at));
-            }}
-            onRelease={() => setDrag(null)}
-            onGo={setSpot}
+      <main
+        {...swipe}
+        className="grid shrink-0 touch-pan-y grid-cols-2 border-b border-line md:min-h-[25rem] md:grid-cols-[15.5rem_minmax(0,1fr)_15.5rem] lg:min-h-[27.5rem] xl:grid-cols-[20rem_minmax(0,1fr)_20rem]"
+      >
+        <Turntable song={now} label="Playing now" tint={tints[spot]} />
+        <div className="col-span-2 row-start-2 flex border-t border-line md:col-span-1 md:col-start-2 md:row-start-1 md:border-x md:border-t-0">
+          <Guide
+            tip={tips[spot]}
+            songs={[
+              { name: names[0], tint: tints[spot] },
+              { name: names[1], tint: tints[spot + 1] },
+            ]}
+            rating={ratings[spot]}
+            onRate={rate}
+            onSwitch={switchMix}
           />
+        </div>
+        <Turntable song={next} label="Playing next" tint={tints[spot + 1]} />
+      </main>
+
+      {/* On phones this stays at the bottom of the screen, within reach of a thumb. */}
+      <div className="fixed inset-x-0 bottom-0 z-20 flex shrink-0 items-center gap-4 border-t border-line bg-black px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:gap-9 md:border-t-0 md:border-b md:px-5 md:py-3.5 lg:px-6">
+        <EnergyMeter songs={songs} spot={spot} tints={tints} />
+        <div className="flex gap-2">
+          <button
+            type="button"
+            aria-label="Back to the last transition"
+            disabled={spot === 0}
+            onClick={() => move(-1)}
+            className="grid size-11 cursor-pointer place-items-center rounded border border-key-edge bg-key text-ink-soft transition-colors duration-150 hover:bg-key-high active:bg-key-on disabled:cursor-default disabled:opacity-35 disabled:hover:bg-key"
+          >
+            <BackIcon />
+          </button>
+          <button
+            type="button"
+            disabled={spot === last}
+            onClick={() => move(1)}
+            className="h-11 w-21 cursor-pointer rounded bg-white text-base font-semibold text-black transition-colors duration-150 hover:bg-[#dedede] active:bg-[#bdbdbd] disabled:cursor-default disabled:bg-key-on disabled:text-ink-dim md:w-28 md:text-[15px]"
+          >
+            Load
+          </button>
         </div>
       </div>
 
-      <div className="mt-10 lg:mt-0 lg:px-10">
-        <SongList songs={songs} spot={spot} />
+      <div ref={list} className="relative md:min-h-48 md:flex-1 md:overflow-y-auto">
+        <SongList songs={songs} spot={spot} tints={tints} />
       </div>
     </div>
   );
