@@ -7,10 +7,12 @@ import type { Shape } from "@/brain/shapes";
 import { editTips, pairId, regearTips, songNames, switchTip, updateTips } from "@/brain/tips";
 import type { Song } from "@/shared/song";
 import { CopySet } from "./CopySet";
+import { EmptyDeck } from "./EmptyDecks";
 import { EnergyMeter } from "./EnergyMeter";
 import { AskGear, GearButton } from "./GearPicker";
 import { Guide, NeedsWork } from "./Guide";
 import { BackIcon } from "./icons";
+import { PracticeAnswers, PracticeFinished, PracticeList, type PracticeMix } from "./Practice";
 import type { Progress } from "./saved";
 import type { SongDetails } from "./SongEditor";
 import { SongList } from "./SongList";
@@ -43,8 +45,19 @@ type Props = {
   onEdit: (id: string, details: SongDetails) => void;
 };
 
+type Practice = {
+  /** The pairs that were flagged when it started. */
+  pairs: string[];
+  /** Which one is on the decks. One past the last means it's finished. */
+  at: number;
+  /** Where the set was before, to go back to. */
+  spot: number;
+};
+
 export function SetScreen({ address, name, shape, start, onProgress, spares, gear: choice, onGear, onNewSet, onEdit }: Props) {
   const [songs, setSongs] = useState(start.songs);
+  /** Going through the flagged mixes, in set order. It starts over after a refresh, but flags are saved. */
+  const [practice, setPractice] = useState<Practice>();
   /** The current transition, and the one shown before it, so records know which way to turn. */
   const [{ spot, from }, setPlace] = useState({ spot: start.spot, from: start.spot });
   const [tips, setTips] = useState(start.tips);
@@ -79,7 +92,35 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
       }),
     [last],
   );
-  const move = (step: number) => goTo((now) => now + step);
+  const pairs = songs.slice(1).map((song, i) => pairId(songs[i], song));
+  const flaggedNow = pairs.filter((id) => flagged.includes(id));
+
+  /** Goes to one of the flagged mixes, or to the end screen after the last one. */
+  const practiceAt = (current: Practice, at: number) => {
+    if (at < 0 || at > current.pairs.length) return;
+    setPractice({ ...current, at });
+    if (at < current.pairs.length) goTo(() => pairs.indexOf(current.pairs[at]));
+    window.scrollTo({ top: 0 });
+  };
+
+  const startPractice = () => {
+    setSplit(undefined);
+    practiceAt({ pairs: flaggedNow, at: 0, spot: practice?.spot ?? spot }, 0);
+  };
+
+  const leavePractice = () => {
+    if (!practice) return;
+    setPractice(undefined);
+    goTo(() => practice.spot);
+    // The button that did this is gone, so the keyboard goes on from the song list.
+    requestAnimationFrame(() => list.current?.focus({ preventScroll: true }));
+  };
+
+  const move = (step: number) => {
+    if (!practice) goTo((now) => now + step);
+    // The end screen has its own buttons.
+    else if (practice.at < practice.pairs.length) practiceAt(practice, practice.at + step);
+  };
   const swipe = useSwipe(move);
 
   // On wide screens the list scrolls by itself, so keep the current songs in view.
@@ -103,6 +144,13 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
   /** The flag belongs to the two songs, so it stays when they get another mix. */
   const toggleFlag = () =>
     setFlagged(flagged.includes(pair) ? flagged.filter((other) => other !== pair) : [...flagged, pair]);
+
+  const answer = (nailed: boolean) => {
+    if (!practice) return;
+    const others = flagged.filter((other) => other !== pair);
+    setFlagged(nailed ? others : [...others, pair]);
+    practiceAt(practice, practice.at + 1);
+  };
 
   const switchMix = () => {
     const before = replaced[pair] ?? [];
@@ -205,11 +253,12 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.repeat || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     if (event.target instanceof Element && event.target.closest("input, select, textarea")) return;
+    const finished = practice?.at === practice?.pairs.length;
     const action = {
       arrowleft: () => move(-1),
       arrowright: () => move(1),
-      f: toggleFlag,
-      s: switchMix,
+      f: practice ? undefined : toggleFlag,
+      s: practice && finished ? undefined : switchMix,
     }[event.key.toLowerCase()];
     if (!action) return;
     event.preventDefault();
@@ -224,17 +273,38 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
   const [now, next] = [songs[spot], songs[spot + 1]];
   const names = songNames(now, next);
   const turn = Math.sign(spot - from);
+
+  const header = (
+    <>
+      {address ? <SpotifyLink href={address} short>Open Spotify</SpotifyLink> : <p className="truncate max-md:hidden">{name}</p>}
+      <CopySet songs={songs} tips={tips} />
+      <GearButton gear={picked} onPick={pickGear} />
+      <HeaderButton onClick={onNewSet}>New set</HeaderButton>
+    </>
+  );
+
+  const mixes: PracticeMix[] = (practice?.pairs ?? []).map((id) => {
+    const i = pairs.indexOf(id);
+    return { pair: id, from: songs[i], to: songs[i + 1], tip: tips[id], nailed: !flagged.includes(id), tint: tints[i + 1] };
+  });
+
+  if (practice && practice.at === practice.pairs.length) {
+    return (
+      <div className="pb-6 md:flex md:h-dvh md:flex-col md:pb-0">
+        <Stage header={header} now={<EmptyDeck tag="Now" bare />} next={<EmptyDeck tag="Next" bare />} short>
+          <PracticeFinished mixes={mixes} onAgain={startPractice} onLeave={leavePractice} />
+        </Stage>
+        <div className="max-md:mt-6 md:mt-4 md:min-h-20 md:flex-1 md:overflow-y-auto">
+          <PracticeList mixes={mixes} onPick={() => {}} onLeave={leavePractice} />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="pb-24 md:flex md:h-dvh md:flex-col md:pb-0">
       <Stage
-        header={
-          <>
-            {address ? <SpotifyLink href={address} short>Open Spotify</SpotifyLink> : <p className="truncate max-md:hidden">{name}</p>}
-            <CopySet songs={songs} tips={tips} />
-            <GearButton gear={picked} onPick={pickGear} />
-            <HeaderButton onClick={onNewSet}>New set</HeaderButton>
-          </>
-        }
+        header={header}
         now={<Turntable song={now} tag="Now" tint={tints[spot]} turn={turn} />}
         next={<Turntable song={next} tag="Next" feltBpm={now.bpm && next.bpm && feltBpm(now.bpm, next.bpm)} tint={tints[spot + 1]} turn={turn} />}
         tints={[tints[spot], tints[spot + 1]]}
@@ -244,7 +314,8 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
           tip={tip}
           bigJump={isTooFar(now, next)}
           spot={spot}
-          place={`${spot + 1}/${last + 1}${spot === last ? " last mix" : ""}`}
+          practicing={Boolean(practice)}
+          place={practice ? `${practice.at + 1} of ${mixes.length}` : `${spot + 1}/${last + 1}${spot === last ? " last mix" : ""}`}
           songs={[
             { id: now.id, name: names[0], tint: tints[spot] },
             { id: next.id, name: names[1], tint: tints[spot + 1] },
@@ -252,62 +323,76 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
           onSwitch={switchMix}
           onUndo={replaced[pair]?.length ? undoSwitch : undefined}
         >
-          <NeedsWork on={flagged.includes(pair)} onToggle={toggleFlag} />
+          {!practice && <NeedsWork on={flagged.includes(pair)} onToggle={toggleFlag} />}
         </Guide>
       </Stage>
 
       <BottomBar>
-        <EnergyMeter songs={songs} spot={spot} tints={tints} />
-        <div className="self-center max-md:hidden">
-          <NeedsWork on={flagged.includes(pair)} onToggle={toggleFlag} />
+        <div className={`flex min-w-0 flex-1 ${practice ? "max-md:hidden" : ""}`}>
+          <EnergyMeter songs={songs} spot={spot} tints={tints} only={practice && mixes.flatMap((mix) => [mix.from.id, mix.to.id])} />
         </div>
-        <div className="flex gap-1.5">
+        {!practice && (
+          <div className="self-center max-md:hidden">
+            <NeedsWork on={flagged.includes(pair)} onToggle={toggleFlag} />
+          </div>
+        )}
+        <div className={`flex gap-1.5 ${practice ? "h-[55px] max-md:flex-1 md:h-auto" : ""}`}>
           <button
             type="button"
-            aria-label="Back to the last transition"
+            aria-label={practice ? "Back to the last flagged mix" : "Back to the last transition"}
             title="Back (left arrow)"
-            disabled={spot === 0}
+            disabled={practice ? practice.at === 0 : spot === 0}
             onClick={() => move(-1)}
             className="key grid w-12 place-items-center rounded"
           >
             <BackIcon />
           </button>
-          <button
-            type="button"
-            // After the last mix there is nothing to load, so it goes back to the first.
-            onClick={() => (spot === last ? goTo(() => 0) : move(1))}
-            title={spot === last ? "Back to the first mix" : "Load the next mix (right arrow)"}
-            // Restart is a plain button, so it isn't mistaken for one more Load.
-            className={`w-22 rounded text-[17px] font-bold md:w-32 ${
-              spot === last
-                ? "key"
-                : "cursor-pointer bg-(--next) text-black transition-[background-color,filter,scale] duration-150 hover:brightness-110 active:scale-97 active:brightness-90"
-            }`}
-            style={{ "--next": tints[spot + 1] } as React.CSSProperties}
-          >
-            {spot === last ? "Restart" : "Load"}
-          </button>
+          {practice ? (
+            <PracticeAnswers tint={tints[spot + 1]} onNotYet={() => answer(false)} onNailedIt={() => answer(true)} />
+          ) : (
+            <button
+              type="button"
+              // After the last mix there is nothing to load, so it goes back to the first.
+              onClick={() => (spot === last ? goTo(() => 0) : move(1))}
+              title={spot === last ? "Back to the first mix" : "Load the next mix (right arrow)"}
+              // Restart is a plain button, so it isn't mistaken for one more Load.
+              className={`w-22 rounded text-[17px] font-bold md:w-32 ${
+                spot === last
+                  ? "key"
+                  : "cursor-pointer bg-(--next) text-black transition-[background-color,filter,scale] duration-150 hover:brightness-110 active:scale-97 active:brightness-90"
+              }`}
+              style={{ "--next": tints[spot + 1] } as React.CSSProperties}
+            >
+              {spot === last ? "Restart" : "Load"}
+            </button>
+          )}
         </div>
       </BottomBar>
 
       {!choice && <AskGear onPick={pickGear} onSkip={() => onGear("skipped")} />}
 
-      <div ref={list} className="relative max-md:mt-8 md:min-h-20 md:flex-1 md:overflow-y-auto">
-        <SongList
-          songs={songs}
-          spot={spot}
-          tints={tints}
-          flagged={songs.map((song, i) => i > 0 && flagged.includes(pairId(songs[i - 1], song)))}
-          onPick={pick}
-          onMove={moveSong}
-          locked={locked}
-          onLock={toggleLock}
-          onEdit={editSong}
-          swapOptions={(place) => swapOptions(songs, place, { songs: spares, shape })}
-          onSwap={swapSong}
-          onReshuffle={songs.length - staysPut(songs, locked, flagged).length < 2 ? undefined : reshuffleSongs}
-          onUndo={earlier.length ? undoOrder : undefined}
-        />
+      <div ref={list} tabIndex={-1} className="relative outline-none max-md:mt-8 md:min-h-20 md:flex-1 md:overflow-y-auto">
+        {practice ? (
+          <PracticeList mixes={mixes} current={practice.at} onPick={(mix) => practiceAt(practice, mix)} onLeave={leavePractice} />
+        ) : (
+          <SongList
+            songs={songs}
+            spot={spot}
+            tints={tints}
+            flagged={songs.map((song, i) => i > 0 && flagged.includes(pairId(songs[i - 1], song)))}
+            onPick={pick}
+            onMove={moveSong}
+            locked={locked}
+            onLock={toggleLock}
+            onEdit={editSong}
+            swapOptions={(place) => swapOptions(songs, place, { songs: spares, shape })}
+            onSwap={swapSong}
+            onReshuffle={songs.length - staysPut(songs, locked, flagged).length < 2 ? undefined : reshuffleSongs}
+            flags={flaggedNow.length}
+            onPractice={startPractice}
+            onUndo={earlier.length ? undoOrder : undefined}
+          />
+        )}
       </div>
 
       <div role="status">

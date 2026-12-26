@@ -10,6 +10,8 @@ type Props = {
   children: ReactNode;
   /** On phones, leaves out the decks, so there is more room for songs. */
   compact?: boolean;
+  /** On computers, leaves out the row under the decks. */
+  short?: boolean;
   /** The two current songs' colors. */
   tints?: [string, string];
   /** Extra behavior for the area with the decks, such as swiping. */
@@ -20,7 +22,7 @@ type Props = {
  * The top of every screen: the header, then a deck on each side. On computers there
  * are two rows. The decks are in the first, and the second is as wide as the screen.
  */
-export function Stage({ header, now, next, children, compact = false, tints, decks }: Props) {
+export function Stage({ header, now, next, children, compact = false, short = false, tints, decks }: Props) {
   const deck = `min-w-0 md:row-start-1 ${compact ? "max-md:hidden" : ""}`;
   return (
     <div
@@ -36,7 +38,7 @@ export function Stage({ header, now, next, children, compact = false, tints, dec
 
       <main
         {...decks}
-        className="grid touch-pan-y grid-cols-2 gap-x-6 px-4 max-[22.5rem]:gap-x-3 pb-4 md:mt-1 md:grid-cols-[var(--side)_minmax(0,1fr)_var(--side)] md:grid-rows-[var(--deck-height)_var(--words)] md:gap-x-(--gutter) md:gap-y-3 md:px-6 md:pb-1"
+        className={`grid touch-pan-y grid-cols-2 gap-x-6 px-4 max-[22.5rem]:gap-x-3 pb-4 md:mt-1 md:grid-cols-[var(--side)_minmax(0,1fr)_var(--side)] ${short ? "md:grid-rows-[var(--deck-height)]" : "md:grid-rows-[var(--deck-height)_var(--words)]"} md:gap-x-(--gutter) md:gap-y-3 md:px-6 md:pb-1`}
       >
         <div className={`${deck} md:col-start-1`}>{now}</div>
         <div className={`${deck} md:col-start-3`}>{next}</div>
