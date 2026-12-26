@@ -80,7 +80,7 @@ export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUnd
               const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
               currentTarget.scrollIntoView({ block: "nearest", behavior: calm ? "instant" : "smooth" });
             }}
-            className="group mt-2 max-md:scroll-mb-48 scroll-mb-4 max-w-[68ch] text-[15px] leading-snug text-ink-soft">
+            className="group mt-2 max-md:scroll-mb-54 scroll-mb-4 max-w-[68ch] text-[15px] leading-snug text-ink-soft">
             <summary className="flex w-fit cursor-pointer list-none items-center gap-4 py-2.5 text-ink-dim transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
               <span className="grid w-3 shrink-0 place-items-center">
                 <span className="scale-75 transition-transform duration-150 group-open:rotate-90">
@@ -104,8 +104,11 @@ export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUnd
         </div>
       </div>
       {/* On phones these stay in view, just above the energy bar, until the guide ends. */}
-      <div className="flex items-center justify-between pt-2 max-md:sticky max-md:bottom-[calc(55px+0.75rem+max(0.75rem,env(safe-area-inset-bottom)))] max-md:z-10 max-md:-mx-4 max-md:bg-linear-to-t max-md:from-black max-md:from-80% max-md:px-4 max-md:pt-6 max-md:pb-1">
-        <div className="flex gap-0.5">
+      <div className="flex items-end justify-between pt-2 max-md:sticky max-md:bottom-[calc(55px+0.75rem+max(0.75rem,env(safe-area-inset-bottom)))] max-md:z-10 max-md:-mx-4 max-md:bg-linear-to-t max-md:from-black max-md:from-80% max-md:px-4 max-md:pt-6 max-md:pb-1">
+        <div className="flex flex-wrap items-center gap-x-0.5 gap-y-1.5" role="group" aria-labelledby="practice">
+          <p id="practice" className="text-[13px] text-ink-dim max-md:w-full md:mr-3">
+            Practice
+          </p>
           {(["clean", "rough"] as const).map((name) => (
             <button
               key={name}

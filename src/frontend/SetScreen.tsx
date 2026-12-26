@@ -117,7 +117,7 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
         className="stage shrink-0"
         style={{ "--now": tints[spot], "--next": tints[spot + 1] } as React.CSSProperties}
       >
-      <header className="flex h-13 items-center justify-between gap-5 px-4 text-[13px] text-white/70 md:h-14 md:px-6">
+      <header className="field-top flex h-13 items-center justify-between gap-5 px-4 text-[13px] text-white/70 md:h-14 md:px-6">
         <h1 className="text-ink">
           <Logo />
         </h1>
@@ -129,7 +129,7 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
         className="grid touch-pan-y grid-cols-2 gap-x-8 px-4 pb-5 md:h-(--deck-height) md:grid-rows-[minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)_14rem] md:gap-x-13 md:px-6 min-[72rem]:grid-cols-[17rem_minmax(0,1fr)_17rem] min-[72rem]:gap-x-14 xl:grid-cols-[21rem_minmax(0,1fr)_21rem] xl:gap-x-15"
       >
         <Turntable song={now} tag="Now" tint={tints[spot]} turn={turn} />
-        <div className="col-span-2 row-start-2 flex max-md:pt-7 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1">
+        <div className="col-span-2 row-start-2 flex max-md:pt-6 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1">
           <Guide
             tip={tips[spot]}
             spot={spot}

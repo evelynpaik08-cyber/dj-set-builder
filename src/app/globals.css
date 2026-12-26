@@ -148,9 +148,27 @@ body {
 }
 
 @media (width < 56rem) {
+  /* The two fields meet in the middle, and grow when a song title needs two lines. */
   .stage {
-    background: linear-gradient(to right, var(--left) 50%, var(--right) 50%) no-repeat;
-    background-size: 100% 17rem;
+    background: none;
+  }
+
+  .field-top {
+    background: linear-gradient(to right, var(--left) 50%, var(--right) 50%);
+  }
+
+  .field-now,
+  .field-next {
+    margin-inline: -1rem;
+    padding: 0 1rem 1rem;
+  }
+
+  .field-now {
+    background: var(--left);
+  }
+
+  .field-next {
+    background: var(--right);
   }
 
   .meter {

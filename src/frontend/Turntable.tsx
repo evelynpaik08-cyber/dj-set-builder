@@ -19,21 +19,21 @@ type Props = {
  */
 export function Turntable({ song, tag, tint, turn }: Props) {
   return (
-    <section aria-label={`Playing ${tag.toLowerCase()}`} className="flex min-w-0 flex-col">
+    <section aria-label={`Playing ${tag.toLowerCase()}`} className={`field-${tag.toLowerCase()} flex min-w-0 flex-col`}>
       <div
         key={song.id}
         className="animate-arrive"
         style={{ "--from": `${turn * 1.25}rem` } as React.CSSProperties}
       >
-        <h2 className="truncate text-base leading-5 font-bold md:text-xl md:leading-7">{song.title}</h2>
+        <h2 className="line-clamp-2 text-base text-balance leading-5 font-bold md:text-xl md:leading-7">{song.title}</h2>
         <div className="flex items-baseline justify-between gap-3 text-[13px] leading-5 text-white/75">
           <p className="truncate md:text-[15px]">{song.artists.join(", ")}</p>
           <p>{tag}</p>
         </div>
       </div>
-      <div className="grid flex-1 place-items-center py-1.5 md:py-2">
+      <div className="grid flex-1 place-items-center content-end py-1.5 md:pt-0 md:pb-2">
         {/* The picture has a soft shadow around the record, so it reaches a little past the text. */}
-        <div className="relative -mx-2 aspect-square w-[min(7.5rem,100%+1rem)] bg-[url(/record.webp)] bg-contain md:-mx-3 md:w-[min(100%+1.5rem,var(--deck-height)-8.5rem)]">
+        <div className="relative -mx-2 aspect-square w-[min(7.5rem,100%+1rem)] bg-[url(/record.webp)] bg-contain md:-mx-3 md:w-[min(100%+1.5rem,var(--deck-height)-9rem)]">
           <div
             key={song.id}
             className={`absolute inset-0 bg-[url(/record-turn.webp)] bg-contain ${turn ? "animate-cue" : ""}`}
