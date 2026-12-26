@@ -415,6 +415,25 @@ export function updateTips(songs: Song[], tips: Record<string, Tip>, options: Ti
 }
 
 /**
+ * For when a song's details are corrected. Its pairs keep their mix if it still
+ * fits, with the new numbers filled in. The rest get another mix.
+ */
+export function editTips(songs: Song[], tips: Record<string, Tip>, editedId: string, options: TipOptions): Record<string, Tip> {
+  // Old pairs with this song are left out, so they get a fresh tip if they meet again.
+  const kept = Object.fromEntries(Object.entries(tips).filter(([id]) => !id.split(" ").includes(editedId)));
+  songs.slice(1).forEach((b, i) => {
+    const a = songs[i];
+    const tip = tips[pairId(a, b)];
+    if (!tip || (a.id !== editedId && b.id !== editedId)) return;
+    const pair = compare(a, b);
+    if (fittingMixes(pair, options.gear).includes(tip.mix)) {
+      kept[pairId(a, b)] = { ...writeTip(tip.mix, pair, options), line: tip.line };
+    }
+  });
+  return updateTips(songs, kept, options);
+}
+
+/**
  * For the Switch button: another way to mix the same two songs. After a creative
  * mix it offers a safe one first. After a safe one it offers whichever fitting mix
  * the person has gone longest without seeing. Add each result to `shown`, and pass

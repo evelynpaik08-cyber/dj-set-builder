@@ -54,6 +54,12 @@ export const LockIcon = ({ shut }: { shut: boolean }) => (
   </Icon>
 );
 
+export const EditIcon = () => (
+  <Icon>
+    <path d="M4 16v-3L13 4l3 3-9 9zM11 6l3 3" />
+  </Icon>
+);
+
 /** The handle for dragging a song. */
 export const DragIcon = () => (
   <Icon>
