@@ -1,6 +1,6 @@
 import type { Song, SongPart } from "@/shared/song";
 import type { Gear } from "./gear";
-import { bpmGap, keyMove, shiftToFit, tempoMatch, type KeyMove, type TempoMatch } from "./match";
+import { bpmGap, feltBpm, keyMove, shiftToFit, tempoMatch, type KeyMove, type TempoMatch } from "./match";
 import { mixShape, type MixShape } from "./mixShapes";
 import { MIX_IDS, MIX_TYPES, type Blanks, type EnergyMove, type MixId, type MixType } from "./mixTypes";
 
@@ -266,7 +266,7 @@ function blanksFor({ a, b, key, shift, energy, tempo }: Pair, type: MixType, gea
 
 /** The reason for the mix, in one or two sentences, so people start to notice patterns. */
 function reason({ a, b, tempo, key, energy }: Pair, type: MixType, blanks: Blanks): string {
-  const slowDoubled = bpmText(Math.min(a.bpm ?? 0, b.bpm ?? 0) * 2);
+  const felt = bpmText(feltBpm(a.bpm ?? 0, b.bpm ?? 0) ?? 0);
   const tempoReasons: Record<TempoMatch, string> = {
     close:
       type.join === "blend" ? `${blanks.a} and ${blanks.b} are close enough in tempo to blend.`
@@ -274,8 +274,8 @@ function reason({ a, b, tempo, key, energy }: Pair, type: MixType, blanks: Blank
       : energy === "up" ? "The tempos are close and the energy goes up, so a quick switch hits harder."
       : "The tempos are close, so the beat carries straight through the switch.",
     medium: `${blanks.aBpm} to ${blanks.bBpm} BPM is a noticeable jump, so make it part of the move.`,
-    double: `The slower song feels like ${slowDoubled} BPM, so the beats can line up.`,
-    "medium-double": `The slower song feels like ${slowDoubled} BPM, so this is a smaller jump than it looks.`,
+    double: `After ${blanks.aBpm} BPM, ${blanks.bBpm} feels like ${felt}, so the beats can line up.`,
+    "medium-double": `After ${blanks.aBpm} BPM, ${blanks.bBpm} feels like ${felt}, so this is a smaller jump than it looks.`,
     far: `${blanks.aBpm} and ${blanks.bBpm} BPM are too far apart for a normal blend.`,
   };
   const stopReason =

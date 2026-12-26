@@ -1,14 +1,16 @@
 import { arrayMove } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { otherGear } from "@/brain/gear";
+import { feltBpm } from "@/brain/match";
 import { reshuffle } from "@/brain/order";
 import type { Shape } from "@/brain/shapes";
-import { editTips, pairId, songNames, switchTip, updateTips, type Tip } from "@/brain/tips";
+import { editTips, pairId, songNames, switchTip, updateTips } from "@/brain/tips";
 import type { Song } from "@/shared/song";
 import { BeatRows } from "./BeatRows";
 import { EnergyMeter } from "./EnergyMeter";
 import { Guide, type Rating } from "./Guide";
 import { BackIcon } from "./icons";
+import type { Progress } from "./saved";
 import type { SongDetails } from "./SongEditor";
 import { SongList } from "./SongList";
 import { SpotifyLink } from "./Spotify";
@@ -24,36 +26,34 @@ type Props = {
   address?: string;
   /** How the energy moves through the set. Reshuffling keeps to it. */
   shape: Shape;
-  /** In the suggested order, with at least two songs. */
-  songs: Song[];
-  /** One for each transition, in order. */
-  tips: Tip[];
+  /** A new set, or one from an earlier visit. It has at least two songs. */
+  start: Progress;
+  /** Everything that should still be here on the next visit. */
+  onProgress: (progress: Progress) => void;
   /** Goes back to picking songs. */
   onNewSet: () => void;
   /** A correction, which should also count for the next set. */
   onEdit: (id: string, details: SongDetails) => void;
 };
 
-export function SetScreen({ address, shape, songs: suggested, tips: firstTips, onNewSet, onEdit }: Props) {
-  const [songs, setSongs] = useState(suggested);
+export function SetScreen({ address, shape, start, onProgress, onNewSet, onEdit }: Props) {
+  const [songs, setSongs] = useState(start.songs);
   /** The current transition, and the one shown before it, so records know which way to turn. */
-  const [{ spot, from }, setPlace] = useState({ spot: 0, from: 0 });
-  // Everything about a mix is kept by its pair of songs, so it survives when songs move.
-  const [tips, setTips] = useState(() =>
-    Object.fromEntries(firstTips.map((tip, i) => [pairId(suggested[i], suggested[i + 1]), tip])),
-  );
-  const [shown, setShown] = useState(() => firstTips.map((tip) => tip.mix));
-  const [ratings, setRatings] = useState<Partial<Record<string, Rating>>>({});
-  /** What each switch replaced, newest last, so it can be undone. */
-  const [replaced, setReplaced] = useState<Partial<Record<string, { tip: Tip; rating?: Rating }[]>>>({});
-  /** The ids of songs that stay in their spots when the rest are reshuffled. */
-  const [locked, setLocked] = useState<string[]>([]);
-  /** The orders before each change, newest last, so a change can be undone. */
-  const [earlier, setEarlier] = useState<{ ids: string[]; byHand: boolean }[]>([]);
-  /** Every order that reshuffling started from or gave, so the next one is new. */
-  const [seen, setSeen] = useState<string[][]>([]);
+  const [{ spot, from }, setPlace] = useState({ spot: start.spot, from: start.spot });
+  const [tips, setTips] = useState(start.tips);
+  const [shown, setShown] = useState(start.shown);
+  const [ratings, setRatings] = useState(start.ratings);
+  const [replaced, setReplaced] = useState(start.replaced);
+  const [locked, setLocked] = useState(start.locked);
+  const [earlier, setEarlier] = useState(start.earlier);
+  const [seen, setSeen] = useState(start.seen);
   const list = useRef<HTMLDivElement>(null);
   const tints = useTints(songs);
+
+  const report = useEffectEvent(onProgress);
+  useEffect(() => {
+    report({ songs, spot, tips, shown, ratings, replaced, locked, earlier, seen });
+  }, [songs, spot, tips, shown, ratings, replaced, locked, earlier, seen]);
 
   const last = songs.length - 2;
   const pair = pairId(songs[spot], songs[spot + 1]);
@@ -199,7 +199,7 @@ export function SetScreen({ address, shape, songs: suggested, tips: firstTips, o
         }
         beats={<BeatRows shape={tip.shape} songs={[now.id, next.id]} />}
         now={<Turntable song={now} tag="Now" tint={tints[spot]} turn={turn} />}
-        next={<Turntable song={next} tag="Next" tint={tints[spot + 1]} turn={turn} />}
+        next={<Turntable song={next} tag="Next" feltBpm={now.bpm && next.bpm && feltBpm(now.bpm, next.bpm)} tint={tints[spot + 1]} turn={turn} />}
         tints={[tints[spot], tints[spot + 1]]}
         decks={swipe}
       >

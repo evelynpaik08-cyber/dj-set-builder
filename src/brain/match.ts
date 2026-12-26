@@ -36,6 +36,16 @@ export function tempoMatch(a: number, b: number): TempoMatch {
   return gap <= CLOSE_BPM_GAP ? "close" : "medium";
 }
 
+/**
+ * What the next song's BPM feels like after the current one, when counting half
+ * or double time is what makes them match. After 90, a 172 BPM song feels like 86.
+ * Otherwise null.
+ */
+export function feltBpm(now: number, next: number): number | null {
+  if (!tempoMatch(now, next).includes("double")) return null;
+  return next > now ? next / 2 : next * 2;
+}
+
 /** True when both BPMs are known and too far apart. */
 export function isTooFar(a: Song, b: Song): boolean {
   return a.bpm !== null && b.bpm !== null && bpmGap(a.bpm, b.bpm) > MAX_BPM_GAP;

@@ -6,6 +6,8 @@ type Props = {
   /** Which side this is: the song playing now, or the one coming next. */
   tag: "Now" | "Next";
   tint: string;
+  /** What the BPM feels like after the song before it, when it matches at half or double time. */
+  feltBpm?: number | null;
   /** Which way the record just turned: 1 forward, -1 back, 0 when nothing has moved yet. */
   turn: number;
 };
@@ -17,7 +19,7 @@ type Props = {
  * light on it stays where it is, as on a real record, and so does the cover,
  * because Spotify's rules don't allow moving album covers.
  */
-export function Turntable({ song, tag, tint, turn }: Props) {
+export function Turntable({ song, tag, tint, feltBpm, turn }: Props) {
   return (
     <section aria-label={`Playing ${tag.toLowerCase()}`} className={"flex min-w-0 flex-col"}>
       <div
@@ -50,7 +52,15 @@ export function Turntable({ song, tag, tint, turn }: Props) {
           </div>
         </div>
       </div>
-      <p key={`${song.id} numbers`} className="flex animate-swap items-baseline justify-between font-mono whitespace-nowrap">
+      <p key={`${song.id} numbers`} className="relative flex animate-swap items-baseline justify-between font-mono whitespace-nowrap">
+        {/* In the empty corner beside the record, so the numbers under every song stay lined up. */}
+        {feltBpm && (
+          <span className="absolute bottom-full left-0 font-sans text-[12px] leading-3.5 text-white/75 md:text-[13px] md:leading-4">
+            Feels
+            <br />
+            like <span className="font-mono text-ink">{Math.round(feltBpm)}</span>
+          </span>
+        )}
         <span className="text-2xl leading-7 font-bold md:text-4xl md:leading-10">
           {song.bpm === null ? "?" : Math.round(song.bpm)}
           <span className="ml-1.5 text-[11px] font-normal text-white/75 md:text-[13px]">BPM</span>
