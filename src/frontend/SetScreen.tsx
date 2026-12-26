@@ -145,7 +145,7 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
       </div>
 
       <div ref={list} className="relative max-md:mt-8 md:min-h-48 md:flex-1 md:overflow-y-auto">
-        <SongList songs={songs} spot={spot} tints={tints} />
+        <SongList songs={songs} spot={spot} tints={tints} ratings={ratings} />
       </div>
     </div>
   );

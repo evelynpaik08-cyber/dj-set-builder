@@ -1,5 +1,6 @@
 import type { Song } from "@/shared/song";
 import { Cover } from "./Cover";
+import type { Rating } from "./Guide";
 
 /** 212000 becomes "3:32". */
 const length = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor((ms % 60_000) / 1000)).padStart(2, "0")}`;
@@ -9,14 +10,23 @@ type Props = {
   /** The current transition: this song and the one after it are playing. */
   spot: number;
   tints: string[];
+  /** How practice went, by transition. Transition 0 mixes into the second song. */
+  ratings: Partial<Record<number, Rating>>;
 };
 
 const row =
-  "grid px-2.5 grid-cols-[3.25rem_minmax(0,1fr)_3rem_5.5rem] md:px-4 md:grid-cols-[2.25rem_2.25rem_minmax(0,5fr)_minmax(0,3fr)_3.5rem_6rem_4.5rem_7.5rem]";
+  "grid px-2.5 grid-cols-[3.25rem_minmax(0,1fr)_3rem_5.5rem] md:px-4 md:grid-cols-[2.25rem_2.25rem_minmax(0,5fr)_minmax(0,3fr)_3.5rem_6rem_4.5rem_7.5rem_4.5rem]";
 
 const cell = "flex min-w-0 items-center px-2";
 
-export function SongList({ songs, spot, tints }: Props) {
+/** Rough stands out, because it's the one that needs more practice. */
+const Mark = ({ rating }: { rating: Rating }) => (
+  <span className={`max-md:mr-1.5 ${rating === "rough" ? "rounded-sm bg-ink px-1 font-bold text-black" : "text-ink-soft"}`}>
+    {rating === "rough" ? "Rough" : "Clean"}
+  </span>
+);
+
+export function SongList({ songs, spot, tints, ratings }: Props) {
   return (
     <section aria-label="Playlist">
       <div
@@ -29,9 +39,11 @@ export function SongList({ songs, spot, tints }: Props) {
         <span className={cell}>Key</span>
         <span className={`${cell} max-md:hidden`}>Length</span>
         <span className={`${cell} max-md:hidden`}>Energy</span>
+        <span className={`${cell} max-md:hidden`}>Mix in</span>
       </div>
       <ol className="pb-1">
         {songs.map((song, i) => {
+          const rating = ratings[i - 1];
           const tint = i === spot || i === spot + 1 ? tints[i] : undefined;
           return (
             <li
@@ -56,7 +68,10 @@ export function SongList({ songs, spot, tints }: Props) {
                 <span className="max-w-full truncate" style={{ color: tint }}>
                   {song.title}
                 </span>
-                <span className="max-w-full truncate text-[13px] text-ink-dim md:hidden">{song.artists.join(", ")}</span>
+                <span className="max-w-full truncate text-[13px] text-ink-dim md:hidden">
+                  {rating && <Mark rating={rating} />}
+                  {song.artists.join(", ")}
+                </span>
               </span>
               <span className={`${cell} text-ink-soft max-md:hidden`}>
                 <span className="truncate">{song.artists.join(", ")}</span>
@@ -78,6 +93,7 @@ export function SongList({ songs, spot, tints }: Props) {
                   />
                 ))}
               </span>
+              <span className={`${cell} text-[13px] max-md:hidden`}>{rating && <Mark rating={rating} />}</span>
             </li>
           );
         })}
