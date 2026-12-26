@@ -12,6 +12,7 @@ type Props = {
   tints: string[];
   /** How practice went, by transition. Transition 0 mixes into the second song. */
   ratings: Partial<Record<number, Rating>>;
+  onPick: (song: number) => void;
 };
 
 const row =
@@ -26,7 +27,7 @@ const Mark = ({ rating }: { rating: Rating }) => (
   </span>
 );
 
-export function SongList({ songs, spot, tints, ratings }: Props) {
+export function SongList({ songs, spot, tints, ratings, onPick }: Props) {
   return (
     <section aria-label="Playlist">
       <div
@@ -50,7 +51,7 @@ export function SongList({ songs, spot, tints, ratings }: Props) {
               key={song.id}
               data-spot={i}
               aria-current={i === spot ? "true" : undefined}
-              className={`${row} h-13 text-[15px] md:h-9 md:text-[15px]`}
+              className={`${row} relative h-13 transition-colors duration-150 hover:bg-key text-[15px] md:h-9 md:text-[15px]`}
               style={tint ? { backgroundColor: `color-mix(in oklab, ${tint} 28%, #000)` } : undefined}
             >
               <span
@@ -65,9 +66,15 @@ export function SongList({ songs, spot, tints, ratings }: Props) {
                 </span>
               </span>
               <span className={`${cell} max-md:flex-col max-md:items-start max-md:justify-center`}>
-                <span className="max-w-full truncate" style={{ color: tint }}>
+                {/* The button's click area covers the whole row. */}
+                <button
+                  type="button"
+                  onClick={() => onPick(i)}
+                  className="max-w-full cursor-pointer truncate text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
+                  style={{ color: tint }}
+                >
                   {song.title}
-                </span>
+                </button>
                 <span className="max-w-full truncate text-[13px] text-ink-dim md:hidden">
                   {rating && <Mark rating={rating} />}
                   {song.artists.join(", ")}

@@ -59,6 +59,13 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
     box.scrollTo({ top: row.offsetTop - 30 });
   }, [spot]);
 
+  /** Shows the mix into a song. The first song has none, so it shows the mix out of it. */
+  const pick = (song: number) => {
+    setSpot(Math.max(0, song - 1));
+    // On phones the guide is above the list, out of view.
+    window.scrollTo({ top: 0 });
+  };
+
   /** Tapping a rating again takes it off. */
   const rate = (rating: Rating) =>
     setRatings({ ...ratings, [spot]: ratings[spot] === rating ? undefined : rating });
@@ -145,7 +152,7 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
       </div>
 
       <div ref={list} className="relative max-md:mt-8 md:min-h-48 md:flex-1 md:overflow-y-auto">
-        <SongList songs={songs} spot={spot} tints={tints} ratings={ratings} />
+        <SongList songs={songs} spot={spot} tints={tints} ratings={ratings} onPick={pick} />
       </div>
     </div>
   );
