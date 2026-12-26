@@ -65,7 +65,7 @@ export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUnd
             </p>
           </div>
           {/* The tip's one-line summary is left out, because it says the same thing as the steps. */}
-          <ol className={`mt-4 flex max-w-[68ch] flex-col gap-3 text-base leading-[1.4] text-ink-soft md:mt-1.5 md:gap-1 md:leading-snug [@media(height>=70rem)]:md:mt-3.5 [@media(height>=70rem)]:md:gap-3 [@media(height>=70rem)]:md:text-lg ${tip.steps.length > 3 ? "" : "md:gap-2.5 md:text-[17px]"}`}>
+          <ol className={`mt-4 flex max-w-[86ch] flex-col gap-3 text-base leading-[1.4] text-ink-soft md:mt-1.5 md:gap-1 md:leading-snug [@media(height>=70rem)]:md:mt-3.5 [@media(height>=70rem)]:md:gap-3 [@media(height>=70rem)]:md:text-lg ${tip.steps.length > 3 ? "" : "md:gap-2.5 md:text-[17px]"}`}>
             {tip.steps.map((step, i) => (
               <li key={step} className="flex items-baseline gap-4">
                 <span className="w-3 shrink-0 font-mono text-ink-dim">{i + 1}</span>
