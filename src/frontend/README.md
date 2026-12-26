@@ -19,11 +19,12 @@ The pieces that make up the screens.
 | `EmptyDecks.tsx` | The beats and decks before there is a set |
 | `Spotify.tsx` | The Spotify logo with a link back, which its design rules ask for |
 | `Logo.tsx` | The logo in the top bar. `src/app/icon.svg` is the same mark for browser tabs |
-| `BeatRows.tsx` | The mix as two rows of beats, with the steps marked on top |
+| `Guide.tsx` | How to do the current mix: its name, its beats, and its steps hanging from the beats |
+| `BeatRows.tsx` | The mix as two rows of beats, with a line where each step starts |
+| `placeWords.ts` | Finds room for each step's words under its line |
 | `beatLines.ts` | Works out the lines in those rows |
 | `Turntable.tsx` | One song on a record, with its BPM and key |
 | `Cover.tsx` | A song's album cover, or a plain drawing when it has none |
-| `Guide.tsx` | How to do the current mix, with the Clean, Rough and Switch buttons |
 | `splitNames.ts` | Finds the song names in a tip, so they can have their song's color. Also lists the words that show in bold |
 | `EnergyMeter.tsx` | The energy bar, drawn like a mixer's level meters |
 | `words.ts` | DJ words the guide uses, with their meanings |

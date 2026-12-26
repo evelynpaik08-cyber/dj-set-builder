@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Song } from "@/shared/song";
 import { Cover } from "./Cover";
 
@@ -20,52 +21,48 @@ type Props = {
  * because Spotify's rules don't allow moving album covers.
  */
 export function Turntable({ song, tag, tint, feltBpm, turn }: Props) {
+  const felt = feltBpm && (
+    <>
+      Feels like <span className="font-mono text-ink">{Math.round(feltBpm)}</span>
+    </>
+  );
   return (
-    <section aria-label={`Playing ${tag.toLowerCase()}`} className={"flex min-w-0 flex-col"}>
+    <section aria-label={`Playing ${tag.toLowerCase()}`} className={`deck ${tag === "Next" ? "deck-next" : ""}`}>
       <div
         key={song.id}
-        className="animate-arrive"
-        style={{ "--from": `${turn * 1.25}rem` } as React.CSSProperties}
+        className="deck-name animate-arrive"
+        style={{ "--from": `${turn * 1.25}rem` } as CSSProperties}
       >
-        <h2 title={song.title} className="line-clamp-2 text-base text-balance leading-5 font-bold md:line-clamp-1 md:text-xl md:leading-7">{song.title}</h2>
-        <div className="flex items-baseline justify-between gap-3 text-[13px] leading-5 text-white/75">
-          <p className="truncate md:text-[15px]">{song.artists.join(", ")}</p>
-          <p>{tag}</p>
+        <h2 title={song.title} className="truncate text-[15px] leading-5 font-bold md:text-xl md:leading-6.5">{song.title}</h2>
+        <div className="flex items-baseline gap-3 text-[13px] leading-4.5 text-white/75 md:justify-between md:text-[15px] md:leading-5">
+          <p className={`min-w-0 truncate max-md:flex-1 ${felt ? "max-md:hidden" : ""}`}>{song.artists.join(", ")}</p>
+          {/* Phones have one line here, and the list has the artist too. */}
+          {felt && <p className="flex-1 md:hidden">{felt}</p>}
+          <p className="text-[13px] max-md:hidden">{tag}</p>
         </div>
       </div>
-      <div className="grid flex-1 place-items-center content-end py-1.5 md:py-0">
-        {/* The picture has a soft shadow around the record, so it reaches a little past the text. */}
-        <div className="relative -mx-2 aspect-square w-[min(6rem,100%+1rem)] bg-[url(/record.webp)] bg-contain md:-mx-3 md:w-[min(100%+1.5rem,var(--deck-height)-6.25rem)]">
-          <div
-            key={song.id}
-            className={`absolute inset-0 bg-[url(/record-turn.webp)] bg-contain ${turn ? "animate-cue" : ""}`}
-            style={{ "--from": `${-110 * turn}deg` } as React.CSSProperties}
-          />
-          <div className="absolute inset-[32%]">
-            {song.link ? (
-              <a href={song.link} target="_blank" rel="noreferrer" aria-label={`Listen to ${song.title} on Spotify`} title="Listen on Spotify" className="block size-full">
-                <Cover song={song} />
-              </a>
-            ) : (
+      <div className="deck-record">
+        <div
+          key={song.id}
+          className={`absolute inset-0 bg-[url(/record-turn.webp)] bg-contain ${turn ? "animate-cue" : ""}`}
+          style={{ "--from": `${-110 * turn}deg` } as CSSProperties}
+        />
+        <div className="absolute inset-[32%]">
+          {song.link ? (
+            <a href={song.link} target="_blank" rel="noreferrer" aria-label={`Listen to ${song.title} on Spotify`} title="Listen on Spotify" className="block size-full">
               <Cover song={song} />
-            )}
-          </div>
+            </a>
+          ) : (
+            <Cover song={song} />
+          )}
         </div>
       </div>
-      <p key={`${song.id} numbers`} className="relative flex animate-swap items-baseline justify-between font-mono whitespace-nowrap">
-        {/* In the empty corner beside the record, so the numbers under every song stay lined up. */}
-        {feltBpm && (
-          <span className="absolute bottom-full left-0 font-sans text-[12px] leading-3.5 text-white/75 md:text-[13px] md:leading-4">
-            Feels
-            <br />
-            like <span className="font-mono text-ink">{Math.round(feltBpm)}</span>
-          </span>
-        )}
-        <span className="text-2xl leading-7 font-bold md:text-4xl md:leading-10">
-          {song.bpm === null ? "?" : Math.round(song.bpm)}
-          <span className="ml-1.5 text-[11px] font-normal text-white/75 md:text-[13px]">BPM</span>
-        </span>
-        <span className="text-[13px] md:text-lg" style={{ color: tint }}>
+      <p key={`${song.id} numbers`} className="deck-numbers animate-swap">
+        {/* In the empty corner beside the record, so the numbers under both songs stay lined up. */}
+        {felt && <span className="absolute bottom-full left-0 w-min font-sans text-[13px] leading-4 text-white/75 max-md:hidden">{felt}</span>}
+        <span className="text-lg leading-5 font-bold md:text-[2.125rem] md:leading-9.5">{song.bpm === null ? "?" : Math.round(song.bpm)}</span>
+        <span className="text-[11px] text-white/75 max-md:sr-only md:text-[13px]">BPM</span>
+        <span className="text-xs max-[22.5rem]:text-[11px] md:ml-auto md:text-[17px]" style={{ color: tint }}>
           {song.key ?? "No key"}
         </span>
       </p>

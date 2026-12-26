@@ -9,7 +9,7 @@ import { ShapeMeter } from "./EnergyMeter";
 import { CheckIcon, EditIcon, PlusIcon } from "./icons";
 import { SongEditor, type SongDetails } from "./SongEditor";
 import { SpotifyLink } from "./Spotify";
-import { BottomBar, HeaderButton, Stage } from "./Stage";
+import { BottomBar, HeaderButton, Middle, Stage } from "./Stage";
 import { songLength } from "./songLength";
 
 /** What the person wants from their set. */
@@ -92,18 +92,20 @@ export function SetupScreen({ address, name, byHand, songs, notice, wishes, onCh
             )}
           </>
         }
-        beats={<EmptyBeats />}
         now={<EmptyDeck tag="Now" />}
         next={<EmptyDeck tag="Next" />}
       >
-        <section aria-labelledby="setup" className="min-w-0 flex-1">
-          <h2 id="setup" ref={heading} tabIndex={-1} className="text-[26px] leading-8 font-bold tracking-tight outline-none md:text-3xl md:leading-9">
+        <Middle labelledBy="setup">
+          <h2 id="setup" ref={heading} tabIndex={-1} className="text-[26px] leading-8 font-bold tracking-tight outline-none md:text-3xl md:leading-11">
             Set it up
           </h2>
-          <p className="mt-1.5 text-pretty text-ink-soft">
+          <div className="max-md:hidden">
+            <EmptyBeats />
+          </div>
+          <p className="mt-1.5 text-pretty text-ink-soft md:mt-5">
             Pick your must-plays. Segwave fills in the rest.
           </p>
-          <div className="mt-4 grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-y-3 text-[15px] md:mt-5">
+          <div className="mt-4 grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-y-3 text-[15px]">
             <p id="set-length" className="text-ink-dim">
               Length
             </p>
@@ -155,7 +157,7 @@ export function SetupScreen({ address, name, byHand, songs, notice, wishes, onCh
               {tooFew ? songs.length < 2 ? "Add at least two songs to make a set." : "A set needs at least two songs with a BPM and key. Use a song's pencil to add them." : notice}
             </p>
           )}
-        </section>
+        </Middle>
       </Stage>
 
       <BottomBar>

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { EmptyBeats, EmptyDeck } from "./EmptyDecks";
 import { ShapeMeter } from "./EnergyMeter";
 import { type Loaded, loadPlaylist } from "./songData";
-import { BottomBar, HeaderButton, Stage } from "./Stage";
+import { BottomBar, HeaderButton, Middle, Stage } from "./Stage";
 
 type Props = {
   onLoad: (loaded: Loaded, link: string) => void;
@@ -45,13 +45,13 @@ export function LoadScreen({ onLoad, onSample, onSearch, onBack }: Props) {
     <div className="pb-24 md:flex md:h-dvh md:flex-col md:pb-0">
       <Stage
         header={onBack && <HeaderButton onClick={onBack}>Back to your songs</HeaderButton>}
-        beats={<EmptyBeats />}
         now={<EmptyDeck tag="Now" spinning={loading} />}
         next={<EmptyDeck tag="Next" spinning={loading} />}
       >
-        <section aria-label="Load a playlist" className="min-w-0 flex-1 max-md:pt-2">
-          <h2 className="text-[26px] leading-8 font-bold tracking-tight md:text-3xl md:leading-9">Load a playlist</h2>
-          <p className="mt-1.5 text-pretty text-ink-soft">
+        <Middle label="Load a playlist">
+          <h2 className="text-[26px] leading-8 font-bold tracking-tight md:text-3xl md:leading-11">Load a playlist</h2>
+          <EmptyBeats />
+          <p className="mt-4 text-pretty text-ink-soft md:mt-5">
             Segwave puts your songs in order and shows you how to mix each one into the next.
           </p>
           <form
@@ -60,7 +60,7 @@ export function LoadScreen({ onLoad, onSample, onSearch, onBack }: Props) {
               event.preventDefault();
               load();
             }}
-            className="mt-5 flex gap-1.5 md:mt-7"
+            className="mt-4 flex gap-1.5"
           >
             <input
               ref={field}
@@ -104,7 +104,7 @@ export function LoadScreen({ onLoad, onSample, onSearch, onBack }: Props) {
               </button>
             ))}
           </div>
-        </section>
+        </Middle>
       </Stage>
       <BottomBar>
         <ShapeMeter count={14} />

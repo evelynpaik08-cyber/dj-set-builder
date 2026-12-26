@@ -6,11 +6,10 @@ import { reshuffle, swapOptions } from "@/brain/order";
 import type { Shape } from "@/brain/shapes";
 import { editTips, pairId, regearTips, songNames, switchTip, updateTips } from "@/brain/tips";
 import type { Song } from "@/shared/song";
-import { BeatRows } from "./BeatRows";
 import { CopySet } from "./CopySet";
 import { EnergyMeter } from "./EnergyMeter";
 import { AskGear, GearButton } from "./GearPicker";
-import { Guide, type Rating } from "./Guide";
+import { Guide, Practice, type Rating } from "./Guide";
 import { BackIcon } from "./icons";
 import type { Progress } from "./saved";
 import type { SongDetails } from "./SongEditor";
@@ -229,7 +228,6 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
             <HeaderButton onClick={onNewSet}>New set</HeaderButton>
           </>
         }
-        beats={<BeatRows shape={tip.shape} songs={[now.id, next.id]} />}
         now={<Turntable song={now} tag="Now" tint={tints[spot]} turn={turn} />}
         next={<Turntable song={next} tag="Next" feltBpm={now.bpm && next.bpm && feltBpm(now.bpm, next.bpm)} tint={tints[spot + 1]} turn={turn} />}
         tints={[tints[spot], tints[spot + 1]]}
@@ -241,18 +239,21 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
           spot={spot}
           place={`${spot + 1}/${last + 1}${spot === last ? " last mix" : ""}`}
           songs={[
-            { name: names[0], tint: tints[spot] },
-            { name: names[1], tint: tints[spot + 1] },
+            { id: now.id, name: names[0], tint: tints[spot] },
+            { id: next.id, name: names[1], tint: tints[spot + 1] },
           ]}
-          rating={ratings[pair]}
-          onRate={rate}
           onSwitch={switchMix}
           onUndo={replaced[pair]?.length ? undoSwitch : undefined}
-        />
+        >
+          <Practice rating={ratings[pair]} onRate={rate} />
+        </Guide>
       </Stage>
 
       <BottomBar>
         <EnergyMeter songs={songs} spot={spot} tints={tints} />
+        <div className="self-center max-md:hidden">
+          <Practice rating={ratings[pair]} onRate={rate} />
+        </div>
         <div className="flex gap-1.5">
           <button
             type="button"
