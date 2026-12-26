@@ -201,7 +201,7 @@ export function SetScreen({ name, shape, songs: suggested, tips: firstTips }: Pr
 
       <main
         {...swipe}
-        className="grid touch-pan-y grid-cols-2 gap-x-8 px-4 pb-5 md:pb-2 max-md:pt-3 md:mt-2 md:h-(--deck-height) md:grid-rows-[minmax(0,1fr)] md:grid-cols-[13rem_minmax(0,1fr)_13rem] md:gap-x-13 md:px-6 min-[72rem]:grid-cols-[15rem_minmax(0,1fr)_15rem] min-[72rem]:gap-x-14 xl:grid-cols-[18rem_minmax(0,1fr)_18rem] xl:gap-x-15"
+        className="grid touch-pan-y grid-cols-2 gap-x-8 px-4 pb-5 md:pb-2 max-md:pt-3 md:mt-2 md:h-(--deck-height) md:grid-rows-[minmax(0,1fr)] md:grid-cols-[11rem_minmax(0,1fr)_11rem] md:gap-x-8 md:px-6 min-[72rem]:grid-cols-[13rem_minmax(0,1fr)_13rem] min-[72rem]:gap-x-10 xl:grid-cols-[16rem_minmax(0,1fr)_16rem] xl:gap-x-12"
       >
         <Turntable song={now} tag="Now" tint={tints[spot]} turn={turn} />
         <div className="col-span-2 row-start-2 flex max-md:pt-2 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1">
