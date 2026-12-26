@@ -14,6 +14,7 @@ import { BackIcon } from "./icons";
 import type { Progress } from "./saved";
 import type { SongDetails } from "./SongEditor";
 import { SongList } from "./SongList";
+import { SplitNote } from "./SplitNote";
 import { SpotifyLink } from "./Spotify";
 import { BottomBar, HeaderButton, Stage } from "./Stage";
 import { Turntable } from "./Turntable";
@@ -53,6 +54,9 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
   const [locked, setLocked] = useState(start.locked);
   const [earlier, setEarlier] = useState(start.earlier);
   const [seen, setSeen] = useState(start.seen);
+  /** The flagged mixes that the last move split up, for a note about it. */
+  const [split, setSplit] = useState<{ mixes: [string, string][]; songs: Song[]; spot: number; flagged: string[] }>();
+  const hideSplit = useCallback(() => setSplit(undefined), []);
   const list = useRef<HTMLDivElement>(null);
   const tints = useTints(songs);
 
@@ -129,6 +133,14 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
     setShown([...shown, ...added.map((id) => nextTips[id].mix)]);
     const to = byHand ? Math.min(last, moved.indexOf(songs[spot])) : spot;
     setPlace({ spot: to, from: to });
+
+    // The flags are kept, so they come back if the two songs meet again.
+    const pairsNow = moved.slice(1).map((song, i) => pairId(moved[i], song));
+    const mixes = songs.slice(1).flatMap((song, i) => {
+      const before = pairId(songs[i], song);
+      return flagged.includes(before) && !pairsNow.includes(before) ? [songNames(songs[i], song)] : [];
+    });
+    setSplit(mixes.length ? { mixes, songs: moved, spot: to, flagged } : undefined);
   };
 
   const ids = songs.map((song) => song.id);
@@ -153,6 +165,7 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
     // Only the order goes back. Corrections to songs stay.
     const known = before.swappedOut ? [...songs, before.swappedOut] : songs;
     reorder(before.ids.map((id) => known.find((song) => song.id === id)!), before.byHand);
+    setSplit(undefined);
   };
 
   const swapSong = (place: number, song: Song) => {
@@ -295,6 +308,13 @@ export function SetScreen({ address, name, shape, start, onProgress, spares, gea
           onReshuffle={songs.length - staysPut(songs, locked, flagged).length < 2 ? undefined : reshuffleSongs}
           onUndo={earlier.length ? undoOrder : undefined}
         />
+      </div>
+
+      <div role="status">
+        {/* Doing anything else with the set also takes the note away. */}
+        {split && split.songs === songs && split.spot === spot && split.flagged === flagged && (
+          <SplitNote mixes={split.mixes} onUndo={undoOrder} onDone={hideSplit} />
+        )}
       </div>
     </div>
   );
