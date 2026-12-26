@@ -1,0 +1,343 @@
+import type { Song, SongPart } from "@/shared/song";
+import type { Gear } from "./gear";
+import { bpmGap, keyMove, shiftToFit, tempoMatch, type KeyMove, type TempoMatch } from "./match";
+import { MIX_IDS, MIX_TYPES, type Blanks, type EnergyMove, type MixId, type MixType } from "./mixTypes";
+
+// Recommends how to mix each song into the next.
+//
+// It looks at the tempo, key, energy, gear and song parts to see which of the
+// 45 mix types fit, then picks the one the person has gone longest without
+// seeing. Nothing is written by AI: a tip is a mix type with its blanks filled in.
+
+/** A 45-minute set of 15 songs has 14 transitions, and 8 of them lead with a creative mix. */
+const CREATIVE_SHARE = 8 / 14;
+const MAX_CREATIVE_IN_A_ROW = 2;
+
+/** Energy has to change by more than this many levels to count as going up or down. */
+const STEADY_ENERGY = 1;
+
+/** From this energy on, a set should stay loud, so the DJ leaves before the outro. */
+const HIGH_ENERGY = 7;
+
+/** Two songs further apart than this many percent need a tempo in between. */
+const MEET_IN_THE_MIDDLE_GAP = 5;
+
+/** After a showpiece, this many transitions pass before another. */
+const SHOWPIECE_REST = 4;
+
+export type Tip = {
+  mix: MixId;
+  /** The mix type's name, such as "Loop squeeze". */
+  name: string;
+  kind: "safe" | "creative";
+  /** The one-liner. */
+  line: string;
+  /** Why this mix suits these two songs. */
+  why: string;
+  steps: string[];
+};
+
+export type TipOptions = {
+  gear: Gear;
+  /** Every mix type this person has been shown, oldest first, across all their sets. */
+  shown?: MixId[];
+};
+
+type Pair = {
+  a: Song;
+  b: Song;
+  /** Null when a BPM or key is missing. */
+  tempo: TempoMatch | null;
+  key: KeyMove | null;
+  /** Semitones that would make the next song's key fit. */
+  shift: number | null;
+  energy: EnergyMove;
+};
+
+function compare(a: Song, b: Song): Pair {
+  const change = b.energy - a.energy;
+  return {
+    a,
+    b,
+    tempo: a.bpm === null || b.bpm === null ? null : tempoMatch(a.bpm, b.bpm),
+    key: a.key === null || b.key === null ? null : keyMove(a.key, b.key),
+    shift: a.key === null || b.key === null ? null : shiftToFit(a.key, b.key),
+    energy: change > STEADY_ENERGY ? "up" : change < -STEADY_ENERGY ? "down" : "steady",
+  };
+}
+
+// ---- Which mixes fit ----
+
+const EVERY_TEMPO: TempoMatch[] = ["close", "medium", "double", "medium-double", "far"];
+
+const hasOneOf = (song: Song, parts: SongPart[] = []) =>
+  parts.length === 0 || parts.some((part) => song.parts.includes(part));
+
+function fits(type: MixType, { a, b, tempo, key, shift, energy }: Pair, gear: Gear): boolean {
+  // Without a BPM, only mixes that work at any tempo are safe to suggest.
+  const tempoFits = tempo ? type.tempo.includes(tempo) : EVERY_TEMPO.every((t) => type.tempo.includes(t));
+  // Without a key, assume the worst.
+  const keyFits =
+    type.key === "fixable" ? key !== "match" && shift !== null : type.key.includes(key ?? "clash");
+  return (
+    tempoFits &&
+    keyFits &&
+    type.energy.includes(energy) &&
+    (type.controls ?? []).every((control) => gear.controls.has(control)) &&
+    hasOneOf(a, type.needs?.a) &&
+    hasOneOf(b, type.needs?.b)
+  );
+}
+
+function fittingMixes(pair: Pair, gear: Gear): MixId[] {
+  const mixes = MIX_IDS.filter((id) => fits(MIX_TYPES[id], pair, gear));
+  // Any song can simply play to its end, so there's always a safe mix to offer.
+  return mixes.some((id) => MIX_TYPES[id].kind === "safe") ? mixes : [...mixes, "let-it-finish"];
+}
+
+// ---- Which one to show ----
+
+/** Turns words into a number, so ties look random but always break the same way. */
+function scramble(words: string): number {
+  let mixed = 2166136261;
+  for (let i = 0; i < words.length; i++) {
+    mixed = Math.imul(mixed ^ words.charCodeAt(i), 16777619);
+  }
+  return mixed >>> 0;
+}
+
+/** The mix this person has gone longest without seeing. */
+function leastRecent(mixes: MixId[], { a, b }: Pair, shown: MixId[]): MixId {
+  const order = (id: MixId) => [shown.lastIndexOf(id), scramble(`${a.id} ${b.id} ${id}`)];
+  return mixes.reduce((best, id) => {
+    const [bestSeen, bestTie] = order(best);
+    const [seen, tie] = order(id);
+    return seen < bestSeen || (seen === bestSeen && tie < bestTie) ? id : best;
+  });
+}
+
+/**
+ * Picks which transitions lead with a creative mix: the ones with the most
+ * energy or the biggest change, but never more than two in a row.
+ *
+ * It goes through the set once, keeping the best plan so far for each count of
+ * creative mixes and each length of the current run (called dynamic programming).
+ */
+function creativeSpots(pairs: Pair[], possible: boolean[]): Set<number> {
+  type Plan = { spots: number[]; size: number };
+  const wanted = Math.round(pairs.length * CREATIVE_SHARE);
+  let plans = new Map<string, Plan>([["0 0", { spots: [], size: 0 }]]);
+
+  pairs.forEach(({ a, b }, spot) => {
+    const size = Math.max(a.energy, b.energy) + Math.abs(b.energy - a.energy);
+    const next = new Map<string, Plan>();
+    const keep = (run: number, plan: Plan) => {
+      const state = `${plan.spots.length} ${run}`;
+      if (plan.size > (next.get(state)?.size ?? -1)) next.set(state, plan);
+    };
+    for (const [state, plan] of plans) {
+      const run = Number(state.split(" ")[1]);
+      keep(0, plan);
+      if (possible[spot] && run < MAX_CREATIVE_IN_A_ROW && plan.spots.length < wanted) {
+        keep(run + 1, { spots: [...plan.spots, spot], size: plan.size + size });
+      }
+    }
+    plans = next;
+  });
+
+  const [best] = [...plans.values()].sort(
+    (x, y) => y.spots.length - x.spots.length || y.size - x.size,
+  );
+  return new Set(best.spots);
+}
+
+// ---- Writing the tip ----
+
+/** Drops guests, remix and edition names: "Got Away (feat. Someone) - VIP Mix" becomes "Got Away". */
+export function shortTitle(title: string): string {
+  const short = title
+    .replace(/\s*[([](?:feat\.?|ft\.?|featuring|with)\s[^)\]]*[)\]]/gi, "")
+    .replace(/\s+(?:feat\.|ft\.|featuring)\s.*?(?=\s-\s|$)/i, "")
+    .replace(/\s+(?:-\s+|[([])(?:[^-()[\]]*\s)?(?:remix|mix|edit|version|extended|vip)[)\]]?$/i, "")
+    .replace(/\s+-\s*$/, "")
+    .trim();
+  return short || title;
+}
+
+const bpmText = (bpm: number | null) => (bpm === null ? "?" : String(Math.round(bpm)));
+
+function blanksFor({ a, b, key, shift, energy, tempo }: Pair, type: MixType, gear: Gear): Blanks {
+  const { controls, software, beatFx } = gear;
+  let [aName, bName] = [shortTitle(a.title), shortTitle(b.title)];
+  if (aName === bName) [aName, bName] = [a.title, b.title];
+  if (aName === bName) [aName, bName] = [`${aName} (first)`, `${bName} (second)`];
+
+  // In double time, the current song lines up with twice or half the next song's BPM.
+  const doubled = tempo === "double" || tempo === "medium-double";
+  const lineUp = b.bpm !== null && a.bpm !== null && doubled ? (a.bpm > b.bpm ? 2 : 0.5) : 1;
+  const target =
+    lineUp === 1
+      ? `${bpmText(b.bpm)} BPM`
+      : `${bpmText(b.bpm! * lineUp)} BPM, ${lineUp === 2 ? "double" : "half"} of ${bName}'s ${bpmText(b.bpm)}`;
+
+  const long = energy === "steady" && (key === "match" || type.key === "fixable");
+  const half = long ? 32 : 16;
+  const echoBeats = { up: "1/2 beat", steady: "3/4 beat", down: "1 beat" }[energy];
+  const semitones = Math.abs(shift ?? 0);
+
+  return {
+    a: aName,
+    b: bName,
+    aBpm: bpmText(a.bpm),
+    bBpm: bpmText(b.bpm),
+    target,
+    shift: `${(shift ?? 0) > 0 ? "up" : "down"} ${semitones} semitone${semitones === 1 ? "" : "s"}`,
+    exit:
+      b.energy >= HIGH_ENERGY && energy !== "down"
+        ? `right after ${aName}'s last drop or chorus`
+        : `as ${aName}'s outro begins`,
+    half,
+    whole: half * 2,
+    grooveLoop: energy === "steady" ? 16 : 8,
+    roll: energy === "up" ? "1/4" : "1/2",
+    filterKnob: software === "rekordbox" ? "color knob (set to filter)" : "filter knob",
+    thinOut: controls.has("filter") ? "turning the filter up" : "turning the low EQ down",
+    echo: beatFx ? `Beat FX echo at ${echoBeats}` : `your echo effect at ${echoBeats}`,
+    reverb: beatFx ? "Beat FX reverb" : "your reverb effect",
+    brakeSetup:
+      software === "rekordbox"
+        ? "In rekordbox, set the vinyl stop speed to slow before your set."
+        : "In your DJ software, set the platter's stop time to slow before your set.",
+  };
+}
+
+/** The reason for the mix, in one or two sentences, so people start to notice patterns. */
+function reason({ a, b, tempo, key, energy }: Pair, type: MixType, blanks: Blanks): string {
+  const slowDoubled = bpmText(Math.min(a.bpm ?? 0, b.bpm ?? 0) * 2);
+  const tempoReasons: Record<TempoMatch, string> = {
+    close:
+      type.join === "blend" ? `${blanks.a} and ${blanks.b} are close enough in tempo to blend.`
+      : key === "clash" ? "The tempos are close but the keys clash, so switch quickly instead of blending."
+      : energy === "up" ? "The tempos are close and the energy goes up, so a quick switch hits harder."
+      : "The tempos are close, so the beat carries straight through the switch.",
+    medium: `${blanks.aBpm} to ${blanks.bBpm} BPM is a noticeable jump, so make it part of the move.`,
+    double: `The slower song feels like ${slowDoubled} BPM, so the beats can line up.`,
+    "medium-double": `The slower song feels like ${slowDoubled} BPM, so this is a smaller jump than it looks.`,
+    far: `${blanks.aBpm} and ${blanks.bBpm} BPM are too far apart for a normal blend.`,
+  };
+  const stopReason =
+    energy === "down"
+      ? "The energy drops here, so a pause in the beat feels natural."
+      : "The beat stops in between, so the tempos don't have to match.";
+  const tempoReason =
+    type.join === "stop" && tempo !== "far" ? stopReason
+    : tempo ? tempoReasons[tempo]
+    : "One BPM is missing, so this is a mix that works at any tempo.";
+
+  // The full key reason only matters while both songs are playing.
+  if (type.join !== "blend") return tempoReason;
+  const keyReasons: Record<KeyMove, string> = {
+    match: "The keys fit, so melodies can overlap.",
+    lift: "The key change adds a lift. Keep the overlap short.",
+    clash: "The keys clash, so keep the melodies apart.",
+  };
+  const keyReason =
+    type.key === "fixable" ? `The keys don't fit yet, but moving ${blanks.b} ${blanks.shift} fixes that.`
+    : key ? keyReasons[key]
+    : "One key is missing, so check in your headphones that the melodies don't clash.";
+  return `${tempoReason} ${keyReason}`;
+}
+
+/** A title such as "HUMBLE." already ends its sentence, so it doesn't need another period. */
+const tidy = (text: string, names: string[]) =>
+  names.reduce((t, name) => (/[.!?]$/.test(name) ? t.replaceAll(`${name}.`, name) : t), text);
+
+function writeTip(id: MixId, pair: Pair, { gear, shown = [] }: TipOptions): Tip {
+  const type = MIX_TYPES[id];
+  const blanks = blanksFor(pair, type, gear);
+  const { a, b } = pair;
+  const steps = type.steps(blanks);
+
+  if (type.needsSameTempo && a.bpm !== null && b.bpm !== null && bpmGap(a.bpm, b.bpm) > MEET_IN_THE_MIDDLE_GAP) {
+    steps.push(
+      `Meet in the middle: move each song about halfway in tempo, then ease ${blanks.b} back to its own.`,
+    );
+  }
+  if (type.vocalsMayOverlap) {
+    steps.push("Check that the vocals don't overlap. If they do, wait for a gap.");
+  }
+
+  const timesShown = shown.filter((mix) => mix === id).length;
+  const write = (text: string) => tidy(text, [blanks.a, blanks.b]);
+  return {
+    mix: id,
+    name: type.name,
+    kind: type.kind,
+    line: write(type.lines(blanks)[timesShown % 3]),
+    why: write(reason(pair, type, blanks)),
+    steps: steps.map(write),
+  };
+}
+
+// ---- The front door ----
+
+/**
+ * One tip for each transition, in set order. Afterwards, add the tips' `mix`
+ * values to the end of `shown`, so the next set doesn't repeat them.
+ */
+export function suggestTips(songs: Song[], { gear, shown = [] }: TipOptions): Tip[] {
+  const pairs = songs.slice(1).map((song, i) => compare(songs[i], song));
+  const options = pairs.map((pair) => fittingMixes(pair, gear));
+  const possible = options.map((mixes) =>
+    mixes.some((id) => MIX_TYPES[id].kind === "creative" && !MIX_TYPES[id].showpiece),
+  );
+
+  const pickMixes = (creative: Set<number>) => {
+    const seen = [...shown];
+    return pairs.map((pair, i) => {
+      const kind = creative.has(i) ? "creative" : "safe";
+      const resting = seen.slice(-SHOWPIECE_REST).some((id) => MIX_TYPES[id].showpiece);
+      const mixes = options[i].filter(
+        (id) => MIX_TYPES[id].kind === kind && !(resting && MIX_TYPES[id].showpiece),
+      );
+      const mix = leastRecent(mixes, pair, seen);
+      seen.push(mix);
+      return mix;
+    });
+  };
+
+  // Some transitions have only one or two creative mixes that fit. When one would
+  // repeat within the set, lead with a safe mix there and a creative one elsewhere,
+  // as long as the set still gets as many creative mixes.
+  let creative = creativeSpots(pairs, possible);
+  let mixes = pickMixes(creative);
+  for (;;) {
+    const repeat = mixes.findIndex((mix, i) => creative.has(i) && mixes.indexOf(mix) < i);
+    if (repeat === -1) break;
+    possible[repeat] = false;
+    const next = creativeSpots(pairs, possible);
+    if (next.size < creative.size) break;
+    creative = next;
+    mixes = pickMixes(creative);
+  }
+
+  return pairs.map((pair, i) =>
+    writeTip(mixes[i], pair, { gear, shown: [...shown, ...mixes.slice(0, i)] }),
+  );
+}
+
+/**
+ * For the Switch button: another way to mix the same two songs. After a creative
+ * mix it always offers a safe one. After a safe one it offers whichever fitting
+ * mix the person has gone longest without seeing. Add each result to `shown`, and
+ * tapping again goes through all the mixes that fit.
+ */
+export function switchTip(a: Song, b: Song, current: MixId, options: TipOptions): Tip {
+  const pair = compare(a, b);
+  const others = fittingMixes(pair, options.gear).filter((id) => id !== current);
+  const safe = others.filter((id) => MIX_TYPES[id].kind === "safe");
+  const mixes = MIX_TYPES[current].kind === "creative" ? safe : others;
+  // Nothing else fits, so keep the mix that's there.
+  if (mixes.length === 0) return writeTip(current, pair, options);
+  return writeTip(leastRecent(mixes, pair, options.shown ?? []), pair, options);
+}

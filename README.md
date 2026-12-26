@@ -31,15 +31,16 @@ Restart `npm run dev`, then open these addresses. `view=text` shows a plain list
 
 To switch playlist links off, set `PLAYLIST_LINKS=off`.
 
-## Try the suggested order
+## Try the suggested order and mixing tips
 
-Until there are screens, this address shows a suggested set as plain text: `http://localhost:3000/api/set`. It uses a made-up playlist, so it needs no keys. Add any of these to the address, starting with `?` and joined with `&`:
+Until there are screens, this address shows a suggested set as plain text, with a mixing tip between each pair of songs: `http://localhost:3000/api/set`. It uses a made-up playlist, so it needs no keys. Add any of these to the address, starting with `?` and joined with `&`:
 
 - `link=PASTE_A_PLAYLIST_LINK` uses a real playlist
 - `shape=slow-build`, `shape=waves` or `shape=high-energy`
 - `minutes=45`
 - `must=Rumble,Losing It` keeps those songs in the set
 - `shuffle=1` shows another order. Try 2, 3 and so on for more
+- `board=ddj-flx2` writes the tips for that board. The usual one is `ddj-flx4`, and `board=other` uses only basic controls
 
 ## Run the automatic checks
 
