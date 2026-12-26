@@ -167,7 +167,8 @@ export function shortTitle(title: string): string {
 const bpmText = (bpm: number | null) => (bpm === null ? "?" : String(Math.round(bpm)));
 
 function blanksFor({ a, b, key, shift, energy, tempo }: Pair, type: MixType, gear: Gear): Blanks {
-  const { controls, software, beatFx } = gear;
+  const { controls, software, beatFx, filterKnob } = gear;
+  const rekordbox = software === "rekordbox";
   let [aName, bName] = [shortTitle(a.title), shortTitle(b.title)];
   if (aName === bName) [aName, bName] = [a.title, b.title];
   if (aName === bName) [aName, bName] = [`${aName} (first)`, `${bName} (second)`];
@@ -200,12 +201,24 @@ function blanksFor({ a, b, key, shift, energy, tempo }: Pair, type: MixType, gea
     whole: half * 2,
     grooveLoop: energy === "steady" ? 16 : 8,
     roll: energy === "up" ? "1/4" : "1/2",
-    filterKnob: software === "rekordbox" ? "color knob (set to filter)" : "filter knob",
-    thinOut: controls.has("filter") ? "turning the filter up" : "turning the low EQ down",
-    echo: beatFx ? `Beat FX echo at ${echoBeats}` : `your echo effect at ${echoBeats}`,
-    reverb: beatFx ? "Beat FX reverb" : "your reverb effect",
+    noBass: `with ${bName}'s low EQ knob all the way left`,
+    swapBass: `swap the bass: turn ${aName}'s low EQ knob all the way left and ${bName}'s back to the middle`,
+    // Turning right removes the bass, and turning left removes the highs.
+    filterKnob: rekordbox ? `${filterKnob} (set to Filter)` : filterKnob,
+    thinOut: controls.has("filter")
+      ? `turning ${aName}'s ${filterKnob} to the right`
+      : `turning ${aName}'s low EQ knob to the left`,
+    echo: beatFx ? `Beat FX Echo at ${echoBeats}` : `your echo effect at ${echoBeats}`,
+    reverb: beatFx ? "Beat FX Reverb" : "your reverb effect",
+    reverbFull: beatFx ? "turn LEVEL/DEPTH all the way right" : "turn the reverb all the way up",
+    noiseKnob: filterKnob,
+    rollPads: rekordbox ? "in your Pad FX" : "in your effects or pads",
+    keyShift: rekordbox ? "the Key Shift pads" : "your key shift control",
+    keyLock: rekordbox
+      ? "Master Tempo, which keeps the key the same,"
+      : "key lock, which keeps the key the same,",
     brakeSetup:
-      software === "rekordbox"
+      rekordbox
         ? "In rekordbox, set the vinyl stop speed to slow before your set."
         : "In your DJ software, set the platter's stop time to slow before your set.",
   };

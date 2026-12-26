@@ -133,6 +133,29 @@ describe("gear", () => {
   });
 });
 
+describe("control names", () => {
+  const stepsOn = (gear: Gear) =>
+    situations
+      .flatMap((s) => everyTip(song("a"), song("b", s), gear))
+      .flatMap((tip) => tip.steps)
+      .join("\n");
+
+  test("use the name printed on the board", () => {
+    expect(stepsOn(flx4)).toContain("CFX knob");
+    expect(stepsOn(flx4)).not.toMatch(/color knob|filter knob|FILTER knob/);
+    expect(stepsOn(gearFor("ddj-400"))).toContain("FILTER knob");
+    expect(stepsOn(otherGear(["filter"]))).toContain("filter knob");
+  });
+
+  test("say left, right or middle for knobs, never up or down", () => {
+    for (const gear of [flx4, gearFor("mixtrack-pro-fx"), basic]) {
+      const knobSteps = stepsOn(gear).split("\n").filter((step) => /knob/.test(step));
+      expect(knobSteps.length).toBeGreaterThan(0);
+      for (const step of knobSteps) expect(step).not.toMatch(/(knob|Filter\)) (up|down)|EQ (up|down)/);
+    }
+  });
+});
+
 describe("suggestTips", () => {
   test("gives one tip per transition, whatever the songs are", () => {
     for (const gear of [flx4, basic]) {

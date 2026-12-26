@@ -22,6 +22,8 @@ type Board = {
   controls: Control[];
   /** Has a Beat FX section, with a knob or buttons for the effect's timing. */
   beatFx?: true;
+  /** What's printed on the filter knob, if we checked. */
+  filterLabel?: "CFX" | "FILTER";
 };
 
 const BASIC_FX: Control[] = ["filter", "echo", "reverb"];
@@ -30,18 +32,27 @@ const PIONEER: Control[] = [...BASIC_FX, "mid-eq", "roll", "beat-jump", "key-shi
 export const BOARDS = {
   "ddj-flx4": {
     name: "DDJ-FLX4",
+    filterLabel: "CFX",
     software: ["rekordbox", "Serato", "djay", "Traktor"],
     controls: [...PIONEER, "smart-fader"],
     beatFx: true,
   },
   "ddj-flx2": {
     name: "DDJ-FLX2",
+    filterLabel: "CFX",
     software: ["rekordbox", "Serato", "djay", "Traktor"],
     controls: ["filter", "echo", "mid-eq", "roll", "noise", "smart-fader"],
   },
-  "ddj-400": { name: "DDJ-400", software: ["rekordbox"], controls: PIONEER, beatFx: true },
+  "ddj-400": {
+    name: "DDJ-400",
+    filterLabel: "FILTER",
+    software: ["rekordbox"],
+    controls: PIONEER,
+    beatFx: true,
+  },
   "ddj-flx6": {
     name: "DDJ-FLX6 / FLX6-GT",
+    filterLabel: "FILTER",
     software: ["rekordbox", "Serato", "VirtualDJ", "Traktor"],
     controls: PIONEER,
     beatFx: true,
@@ -111,6 +122,8 @@ export type Gear = {
   /** Null when we don't know it, so tips use general words. */
   software: Software | null;
   beatFx: boolean;
+  /** What to call the filter knob, using the name printed on it when we know it. */
+  filterKnob: string;
 };
 
 /** These work the way the tips describe only in rekordbox. */
@@ -125,6 +138,7 @@ export function gearFor(id: BoardId, software?: Software): Gear {
     ),
     software: used,
     beatFx: board.beatFx ?? false,
+    filterKnob: board.filterLabel ? `${board.filterLabel} knob` : "filter knob",
   };
 }
 
@@ -134,5 +148,5 @@ export function gearFor(id: BoardId, software?: Software): Gear {
  * whatever controls the person has ticked.
  */
 export function otherGear(ticked: Control[] = []): Gear {
-  return { controls: new Set(ticked), software: null, beatFx: false };
+  return { controls: new Set(ticked), software: null, beatFx: false, filterKnob: "filter knob" };
 }

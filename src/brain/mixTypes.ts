@@ -28,11 +28,20 @@ export type Blanks = {
   grooveLoop: number;
   /** How long each roll repeat lasts. */
   roll: string;
+  /** How to take the bass out of the next song, for the end of a sentence. */
+  noBass: string;
+  /** How to hand the bass from the current song to the next one. */
+  swapBass: string;
   /** Names for controls, which depend on the gear. */
   filterKnob: string;
   thinOut: string;
   echo: string;
   reverb: string;
+  reverbFull: string;
+  noiseKnob: string;
+  rollPads: string;
+  keyShift: string;
+  keyLock: string;
   brakeSetup: string;
 };
 
@@ -98,10 +107,10 @@ const mixTypes = {
       `Let ${b} haunt ${a} for a while, then take over.`,
       `Give away a few seconds of ${b} early.`,
     ],
-    steps: ({ a, b, half }) => [
+    steps: ({ a, b, half, noBass, swapBass }) => [
       `Find a short hook in ${b} with little bass and loop 4 beats of it.`,
-      `Bring it in quietly under ${a} at the start of a phrase, with ${b}'s low EQ down.`,
-      `After ${half} beats, release the loop and swap the bass at the next phrase.`,
+      `Bring it in quietly under ${a} at the start of a phrase, ${noBass}.`,
+      `After ${half} beats, release the loop. At the next phrase, ${swapBass}.`,
     ],
   },
   "drum-bed": {
@@ -117,10 +126,10 @@ const mixTypes = {
       `Use ${a}'s drums as a bridge into ${b}.`,
       `Keep the beat, change everything else.`,
     ],
-    steps: ({ a, b, grooveLoop }) => [
+    steps: ({ a, b, grooveLoop, noBass, swapBass }) => [
       `Find the drums-only part of ${a} and loop ${grooveLoop} beats.`,
-      `Bring ${b} in over the drums with its low EQ down.`,
-      `Swap the bass at a new phrase, then fade the drum loop out.`,
+      `Bring ${b} in over the drums, ${noBass}.`,
+      `At a new phrase, ${swapBass}. Then fade the drum loop out.`,
     ],
   },
   "late-bass-swap": {
@@ -136,10 +145,10 @@ const mixTypes = {
       `Blend first, swap the bass halfway.`,
       `Let ${b} creep in, and save its bass for the switch.`,
     ],
-    steps: ({ a, b, exit, half }) => [
-      `Turn ${b}'s low EQ all the way down and start it ${exit}.`,
+    steps: ({ a, exit, half, b, noBass, swapBass }) => [
+      `Start ${b} ${exit}, ${noBass}.`,
       `Blend for ${half} beats while ${a} keeps the bass.`,
-      `On the next strong beat, turn ${a}'s low EQ down and ${b}'s up together.`,
+      `On the next strong beat, ${swapBass}.`,
       `Fade ${a} out over the next ${half} beats.`,
     ],
   },
@@ -154,13 +163,13 @@ const mixTypes = {
     vocalsMayOverlap: true,
     lines: ({ a, b }) => [
       `Thin out ${a} while ${b} opens up.`,
-      `Cross the two songs with the filter knobs.`,
+      `Cross the two songs with their filters.`,
       `Make ${a} float away as ${b} fills the room.`,
     ],
     steps: ({ a, b, exit, half, filterKnob }) => [
-      `Turn ${b}'s ${filterKnob} up so it sounds thin, then start it ${exit}.`,
-      `Over ${half} beats, bring ${b}'s filter back to the middle as you sweep ${a}'s up.`,
-      `Pull ${a}'s fader down once only its top end is left.`,
+      `Turn ${b}'s ${filterKnob} to the right so it sounds thin, then start it ${exit}.`,
+      `Over ${half} beats, bring ${b}'s knob back to the middle as you turn ${a}'s to the right.`,
+      `Pull ${a}'s fader down once you only hear its highest sounds.`,
     ],
   },
   "key-nudge": {
@@ -177,8 +186,8 @@ const mixTypes = {
       `Retune ${b} slightly and blend it like it was made for ${a}.`,
       `Fix the key clash first, then take your time.`,
     ],
-    steps: ({ b, shift, exit, whole }) => [
-      `Shift ${b} ${shift} with your key shift control.`,
+    steps: ({ b, shift, exit, whole, keyShift }) => [
+      `Shift ${b} ${shift} with ${keyShift}.`,
       `Check in your headphones that its vocal still sounds natural.`,
       `Start it ${exit} and blend over ${whole} beats. Leave ${b} shifted until you mix out of it.`,
     ],
@@ -196,10 +205,10 @@ const mixTypes = {
       `Loop ${a}'s groove and take the scenic route into ${b}.`,
       `Don't rush this one: stretch ${a} out.`,
     ],
-    steps: ({ a, b }) => [
+    steps: ({ a, b, noBass, swapBass }) => [
       `Near the end of ${a}, loop 16 beats of groove without vocals.`,
-      `Bring ${b} in underneath, bass down, and wait for its first big section.`,
-      `Fade the loop as that section starts, and bring ${b}'s bass up.`,
+      `Bring ${b} in underneath, ${noBass}, and wait for its first big section.`,
+      `As that section starts, ${swapBass}, and fade the loop.`,
     ],
   },
   "intro-hold": {
@@ -215,10 +224,10 @@ const mixTypes = {
       `Loop ${b}'s intro so its drop lands when you want it.`,
       `Hold ${b}'s intro, then let it go.`,
     ],
-    steps: ({ a, b, grooveLoop }) => [
-      `Loop ${grooveLoop} beats of ${b}'s drum intro and mix it in with the bass down.`,
+    steps: ({ a, b, grooveLoop, noBass, swapBass }) => [
+      `Loop ${grooveLoop} beats of ${b}'s drum intro and mix it in, ${noBass}.`,
       `Let ${a} finish its phrase over the top.`,
-      `Release the loop at the start of a phrase and bring ${b}'s bass up.`,
+      `At the start of the next phrase, release the loop and ${swapBass}.`,
     ],
   },
   "layer-by-layer": {
@@ -235,10 +244,11 @@ const mixTypes = {
       `Swap mids, then highs, then bass.`,
       `Take ${a} apart while you build ${b}.`,
     ],
-    steps: ({ a, b, exit, half }) => [
-      `Turn ${b}'s low and high EQ down, then start it ${exit}, so only the mids come in.`,
-      `After ${half / 2} beats, swap the highs. After ${half / 2} more, swap the bass.`,
-      `Turn ${a}'s mids down last and fade it out.`,
+    steps: ({ a, b, exit, half, swapBass }) => [
+      `Turn ${b}'s low and high EQ knobs all the way left, then start it ${exit}, so only its mids come in.`,
+      `After ${half / 2} beats, turn ${a}'s high EQ knob left and ${b}'s back to the middle.`,
+      `After ${half / 2} more, ${swapBass}.`,
+      `Turn ${a}'s mid EQ knob left last, and fade it out.`,
     ],
   },
   "shared-breakdown": {
@@ -294,10 +304,10 @@ const mixTypes = {
       `Trade the sparkle first, then the rest.`,
       `Stop the hi-hats from fighting.`,
     ],
-    steps: ({ a, b, exit }) => [
-      `Turn ${a}'s high EQ down at the start of a phrase.`,
-      `Turn ${b}'s low EQ down and start it ${exit}, so its hi-hats fill the gap.`,
-      `Swap the bass at the next phrase and fade ${a} out.`,
+    steps: ({ a, b, exit, noBass, swapBass }) => [
+      `Turn ${a}'s high EQ knob left at the start of a phrase.`,
+      `Start ${b} ${exit}, ${noBass}. Its hi-hats fill the gap.`,
+      `At the next phrase, ${swapBass}. Then fade ${a} out.`,
     ],
   },
   "one-note-bridge": {
@@ -354,10 +364,10 @@ const mixTypes = {
       `Fake them out with a drop swap.`,
       `Promise one drop and deliver the other.`,
     ],
-    steps: ({ a, b }) => [
+    steps: ({ a, b, noBass }) => [
       `Set a hot cue 16 bars before each drop, and check both build-ups are the same length.`,
-      `Start ${b} from its cue when ${a} reaches its own, with ${b}'s low EQ down.`,
-      `On the drop, cut ${a} and bring ${b}'s bass up together.`,
+      `Start ${b} from its cue when ${a} reaches its own, ${noBass}.`,
+      `On the drop, cut ${a} and turn ${b}'s low EQ knob back to the middle.`,
     ],
   },
   "double-drop": {
@@ -375,10 +385,10 @@ const mixTypes = {
       `Stack ${a} and ${b} for one huge moment.`,
       `Two drops, one bassline, full send.`,
     ],
-    steps: ({ a, b }) => [
+    steps: ({ a, b, noBass, swapBass }) => [
       `Set a hot cue 16 bars before each drop.`,
-      `Start ${b} from its cue when ${a} reaches its own, with ${b}'s low EQ down.`,
-      `Let both drops land with only ${a}'s bass. Swap the bass after 8 bars.`,
+      `Start ${b} from its cue when ${a} reaches its own, ${noBass}.`,
+      `Let both drops land with only ${a}'s bass. After 8 bars, ${swapBass}.`,
     ],
   },
   "hook-stabs": {
@@ -452,7 +462,7 @@ const mixTypes = {
     ],
     steps: ({ a, b, filterKnob }) => [
       `Set a hot cue on ${b}'s drop. If it has none, use the first chorus.`,
-      `Over the last 16 beats of ${a}'s phrase, slowly turn its ${filterKnob} up.`,
+      `Over the last 16 beats of ${a}'s phrase, slowly turn its ${filterKnob} to the right.`,
       `Cut ${a} on the first beat and start ${b} at full sound.`,
     ],
   },
@@ -561,8 +571,8 @@ const mixTypes = {
       `Add your own drum fill with a roll.`,
       `Glitch out of ${a}.`,
     ],
-    steps: ({ a, b, roll }) => [
-      `Find a ${roll}-beat roll in your effects or pads.`,
+    steps: ({ a, b, roll, rollPads }) => [
+      `Find a ${roll}-beat roll ${rollPads}.`,
       `Hold it for the last beat of ${a}'s phrase.`,
       `Let go and cut to ${b} on the first beat.`,
     ],
@@ -599,9 +609,9 @@ const mixTypes = {
       `Make your own riser with one knob.`,
       `Build a storm over ${a} and clear it with ${b}.`,
     ],
-    steps: ({ a, b }) => [
-      `In rekordbox, set the color effect to Noise. Set a hot cue on ${b}'s drop, or its first chorus if it has none.`,
-      `Turn ${a}'s color knob up slowly over the last 8 bars before the change.`,
+    steps: ({ a, b, noiseKnob }) => [
+      `In rekordbox's FX panel, switch the CFX (Sound Color FX) from Filter to Noise. Set a hot cue on ${b}'s drop, or its first chorus if it has none.`,
+      `Turn ${a}'s ${noiseKnob} slowly to the right over the last 8 bars before the change.`,
       `Cut ${a} and the noise together, and hit the cue.`,
     ],
   },
@@ -615,12 +625,12 @@ const mixTypes = {
     join: "cut",
     lines: ({ a, b }) => [
       `Rock ${a}'s filter in time, then swap.`,
-      `Play the filter knob like an instrument.`,
+      `Play the filter like an instrument.`,
       `Make ${a} breathe before ${b} arrives.`,
     ],
     steps: ({ a, b, filterKnob }) => [
       `Put one hand on ${a}'s ${filterKnob}.`,
-      `For the last 8 beats of a phrase, rock it gently left and right in time with the beat.`,
+      `For the last 8 beats of a phrase, turn it a little left, then a little right, in time with the beat.`,
       `Return it to the middle and cut to ${b} on the next phrase.`,
     ],
   },
@@ -642,7 +652,7 @@ const mixTypes = {
     ],
     steps: ({ a, b, echo }) => [
       `Pick a clear vocal or hit at the end of a phrase in ${a}.`,
-      `Turn on ${echo}, then drop the fader so only the tail is left.`,
+      `Turn on ${echo}, then pull the fader down so only the tail is left.`,
       `Start ${b} at its own tempo from a hot cue.`,
     ],
   },
@@ -660,9 +670,9 @@ const mixTypes = {
       `Wash ${a} out and reset the room.`,
       `Blur ${a} until ${b} is ready.`,
     ],
-    steps: ({ a, b, reverb }) => [
+    steps: ({ a, b, reverb, reverbFull }) => [
       `Get ${reverb} ready on ${a}.`,
-      `At the end of a phrase, raise the level to full and drop the fader.`,
+      `At the end of a phrase, ${reverbFull} and pull the fader down.`,
       `Bring ${b} in from its calm intro while the tail fades.`,
     ],
   },
@@ -699,8 +709,8 @@ const mixTypes = {
       `Move the whole room to ${bBpm} without a cut.`,
       `Change speed in plain sight.`,
     ],
-    steps: ({ a, b, aBpm, bBpm, whole, grooveLoop }) => [
-      `Turn on key lock (master tempo) and set ${b} to ${aBpm} BPM.`,
+    steps: ({ a, b, aBpm, bBpm, whole, grooveLoop, keyLock }) => [
+      `Turn on ${keyLock} and set ${b} to ${aBpm} BPM.`,
       `Loop ${grooveLoop} beats of ${a}'s groove and blend ${b} in.`,
       `Move both songs gradually to ${bBpm} BPM over ${whole} beats, then drop the loop.`,
     ],
@@ -721,7 +731,7 @@ const mixTypes = {
     ],
     steps: ({ b, exit, whole }) => [
       `Turn on Smart Fader and start ${b} ${exit}.`,
-      `Move the fader across slowly over ${whole} beats. It shifts the tempo, bass and echo for you.`,
+      `Take ${whole} beats to move the crossfader across. It shifts the tempo, bass and echo for you.`,
       `Turn it off afterwards so it doesn't surprise you in the next mix.`,
     ],
   },
@@ -812,10 +822,10 @@ const mixTypes = {
       `Run two speeds at once for a few bars.`,
       `Sneak ${b}'s groove in at a different speed.`,
     ],
-    steps: ({ a, b }) => [
-      `Loop 4 beats of ${b}'s drums with the bass down.`,
+    steps: ({ a, b, noBass, swapBass }) => [
+      `Loop 4 beats of ${b}'s drums, ${noBass}.`,
       `Play it quietly over ${a} for 8 bars.`,
-      `Drop ${a} and release the loop at a new phrase.`,
+      `At a new phrase, ${swapBass}. Then take ${a} out and release the loop.`,
     ],
   },
   "held-break": {
@@ -894,10 +904,10 @@ const mixTypes = {
       `Muffle ${a} until only ${b} is clear.`,
       `Turn the lights down on ${a}.`,
     ],
-    steps: ({ a, b, filterKnob }) => [
-      `Turn ${a}'s ${filterKnob} down slowly over 16 beats, so the highs disappear.`,
-      `Start ${b}'s intro at the next phrase with its low EQ down.`,
-      `Cut ${a} completely, then bring ${b}'s bass up.`,
+    steps: ({ a, b, filterKnob, noBass }) => [
+      `Turn ${a}'s ${filterKnob} slowly to the left over 16 beats, so the highs disappear.`,
+      `Start ${b}'s intro at the next phrase, ${noBass}.`,
+      `Cut ${a} completely, then turn ${b}'s low EQ knob back to the middle.`,
     ],
   },
   "beatless-reset": {
@@ -954,7 +964,7 @@ const mixTypes = {
       `Invent a quiet moment and let ${b} fill it.`,
     ],
     steps: ({ a, b, filterKnob, reverb }) => [
-      `At the start of a phrase, turn ${a}'s ${filterKnob} up until the bass is gone.`,
+      `At the start of a phrase, turn ${a}'s ${filterKnob} to the right until the bass is gone.`,
       `Add ${reverb} to ${a} and let it float for 8 beats.`,
       `Bring ${b} in on the next phrase and fade ${a} away.`,
     ],
