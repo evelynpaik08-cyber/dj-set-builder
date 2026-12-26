@@ -14,6 +14,8 @@ export type Hue = {
 const GROUPS = 24;
 /** Two neighbors closer than this look alike, so the second gets another color. */
 const TOO_CLOSE = 50;
+/** A cover's other colors only count if there is at least this much of them, next to its main one. */
+const ENOUGH = 0.25;
 
 const LIGHTNESS = 0.79;
 const WEAKEST = 0.06;
@@ -71,17 +73,30 @@ export function huesIn(pixels: ArrayLike<number>): Hue[] {
     .sort((x, y) => y.share - x.share);
 }
 
+/** A pale shade, for a cover that shares its color with the song before it. */
+const pale = (angle: number) => `oklch(0.93 0.035 ${angle.toFixed(1)})`;
+
 const css = ({ angle, strength }: Pick<Hue, "angle" | "strength">) =>
   `oklch(${LIGHTNESS} ${Math.min(STRONGEST, Math.max(WEAKEST, strength)).toFixed(3)} ${angle.toFixed(1)})`;
 
-/** One color for each song, in set order. Songs next to each other never look alike. */
+/**
+ * One color for each song, in set order. Songs next to each other never look
+ * alike, and a color always comes from the song's own cover if it has any.
+ */
 export function tintsFor(covers: (Hue[] | undefined)[]): string[] {
+  /** The last song's color, unless that was a pale one, which looks unlike any other. */
   let before: number | null = null;
+  const free = (hue: { angle: number }) => before === null || apart(hue.angle, before) > TOO_CLOSE;
+
   return covers.map((hues = [], i) => {
-    const last = before;
-    const choices = [...hues, ...PLAIN].filter((hue) => last === null || apart(hue.angle, last) > TOO_CLOSE);
+    if (hues.length) {
+      const own = hues.find((hue) => hue.share >= hues[0].share * ENOUGH && free(hue));
+      before = own ? own.angle : null;
+      return own ? css(own) : pale(hues[0].angle);
+    }
     // A song without a color leaves the next song's own color free for it.
-    const next = hues.length ? undefined : covers[i + 1]?.[0];
+    const next = covers[i + 1]?.[0];
+    const choices = PLAIN.filter(free);
     const pick = choices.find((hue) => !next || apart(hue.angle, next.angle) > TOO_CLOSE) ?? choices[0];
     before = pick.angle;
     return css(pick);

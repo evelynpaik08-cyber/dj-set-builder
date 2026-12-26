@@ -11,6 +11,7 @@ The pieces that make up the screens.
 | `Guide.tsx` | How to do the current mix, with the Clean, Rough and Switch buttons |
 | `splitNames.ts` | Finds the song names in a tip, so they can have their song's color. Also lists the words that show in bold |
 | `EnergyMeter.tsx` | The energy bar, drawn like a mixer's level meters |
+| `words.ts` | DJ words the guide uses, with their meanings |
 | `SongList.tsx` | The playlist, in set order |
 | `tint.ts`, `useTints.ts` | Take each song's color from its album cover |
 | `useSwipe.ts` | Lets a finger swipe to the next or last transition |

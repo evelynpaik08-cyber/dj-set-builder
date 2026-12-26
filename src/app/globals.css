@@ -13,6 +13,11 @@
   --color-key: #262626;
   --color-key-high: #333;
   --color-key-on: #1c1c1c;
+  /* Starts fast and settles softly. */
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  /* A record being cued: it turns, then settles. --from is where it starts. */
+  --animate-cue: cue 650ms var(--ease-settle);
+  --animate-swap: swap 220ms ease-out;
   --font-sans: var(--font-heros), "Helvetica Neue", Arial, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
@@ -37,27 +42,73 @@ body {
   outline-offset: 2px;
 }
 
-/* Color from the two covers, spilling in from each side and meeting in the
-   middle, like two songs in a mix. */
+/* Told to the browser as colors, so it can blend from one to the next. */
+@property --now {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+
+@property --next {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+
+/* Each deck stands on a solid field of its cover's color. The edges are crisp on
+   purpose: soft glows on black are what every other dark app has. */
 .stage {
-  background-image:
-    /* Fades to black before the energy bar, so there is no edge. */
-    linear-gradient(to top, #000, transparent 45%),
-    radial-gradient(ellipse 48% 105% at 0% 42%, color-mix(in oklab, var(--now) 50%, transparent), transparent),
-    radial-gradient(ellipse 48% 105% at 100% 42%, color-mix(in oklab, var(--next) 50%, transparent), transparent);
+  --deck: 17.625rem;
+  --left: color-mix(in oklab, var(--now) 42%, #000);
+  --right: color-mix(in oklab, var(--next) 42%, #000);
+  overflow-x: clip;
+  background-image: linear-gradient(
+    to right,
+    var(--left) var(--deck),
+    #000 var(--deck) calc(100% - var(--deck)),
+    var(--right) calc(100% - var(--deck))
+  );
+  transition:
+    --now 450ms var(--ease-settle),
+    --next 450ms var(--ease-settle);
+}
+
+@media (width >= 72rem) {
+  .stage {
+    --deck: 20rem;
+  }
+}
+
+@media (width >= 80rem) {
+  .stage {
+    --deck: 24rem;
+  }
+}
+
+@keyframes cue {
+  from {
+    rotate: var(--from);
+  }
+}
+
+@keyframes swap {
+  from {
+    opacity: 0.25;
+  }
 }
 
 /* Every button: flat, and a shade lighter when pointed at. */
 @utility key {
-  @apply cursor-pointer bg-key text-ink transition-colors duration-150;
+  @apply cursor-pointer bg-key text-ink transition-[background-color,color,scale] duration-150;
 
   &:hover {
     @apply bg-key-high;
   }
   &:active {
-    @apply bg-key-on;
+    @apply scale-97 bg-key-on;
   }
   &:disabled {
+    scale: 1;
     @apply cursor-default bg-panel text-[#5c5c5c];
   }
 }
@@ -78,9 +129,8 @@ body {
 
 @media (width < 56rem) {
   .stage {
-    background-image:
-      radial-gradient(ellipse 70% 24rem at 0% 9rem, color-mix(in oklab, var(--now) 50%, transparent), transparent),
-      radial-gradient(ellipse 70% 24rem at 100% 9rem, color-mix(in oklab, var(--next) 50%, transparent), transparent);
+    background: linear-gradient(to right, var(--left) 50%, var(--right) 50%) no-repeat;
+    background-size: 100% 18.5rem;
   }
 
   .meter {

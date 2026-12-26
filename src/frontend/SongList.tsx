@@ -89,7 +89,7 @@ export function SongList({ songs, spot, tints, ratings, onPick }: Props) {
               </span>
               <span className={`${cell} pt-0.5 font-mono text-[13px] whitespace-nowrap`}>{song.key ?? "?"}</span>
               <span className={`${cell} pt-0.5 font-mono text-[13px] text-ink-soft max-md:hidden`}>
-                {song.durationMs ? length(song.durationMs) : "?"}
+                {song.durationMs ? length(song.durationMs) : <span title="Length unknown">–</span>}
               </span>
               <span className={`${cell} max-md:hidden`} aria-hidden="true">
                 {Array.from({ length: 10 }, (_, light) => (

@@ -1,6 +1,7 @@
 import type { Tip } from "@/brain/tips";
 import { CheckIcon, MoreIcon, SwitchIcon, UndoIcon } from "./icons";
 import { KEY_WORDS, splitNames } from "./splitNames";
+import { wordsIn } from "./words";
 
 /** How practice went: it works, or it still needs work. */
 export type Rating = "clean" | "rough";
@@ -9,6 +10,7 @@ type Props = {
   tip: Tip;
   /** Which transition this is, such as "6/13". */
   place: string;
+  spot: number;
   /** The two songs as the tip names them, with their colors. */
   songs: { name: string; tint: string }[];
   rating: Rating | undefined;
@@ -20,7 +22,7 @@ type Props = {
 
 const key = "key flex h-11 w-26 items-center justify-center gap-2 text-[15px] max-md:w-24 max-[22.5rem]:w-19 max-[22.5rem]:gap-1.5 md:h-10 md:text-sm";
 
-export function Guide({ tip, place, songs, rating, onRate, onSwitch, onUndo }: Props) {
+export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUndo }: Props) {
   /** A step with song names in their colors, and what to touch or count in bold. */
   const marked = (text: string) =>
     splitNames(text, songs.map((song) => song.name)).map(({ text: part, name }, i) =>
@@ -46,35 +48,49 @@ export function Guide({ tip, place, songs, rating, onRate, onSwitch, onUndo }: P
     <section aria-label="Transition" className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* Longer guides scroll in here on wide screens, so the buttons below never move. */}
       <div aria-live="polite" className="flex-1 md:min-h-0 md:overflow-y-auto">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-[26px] leading-8 font-bold tracking-tight text-balance md:text-4xl md:leading-11">{tip.name}</h2>
-          <p className="font-mono text-[13px] text-ink-dim">
-            <span className="sr-only">Transition </span>
-            {place}
-          </p>
-        </div>
-        {/* The tip's one-line summary is left out, because it says the same thing as the steps. */}
-        <ol className="mt-4 flex max-w-[68ch] flex-col gap-3 text-base leading-[1.4] text-ink-soft md:mt-5 md:gap-3.5 lg:text-[17px] lg:leading-[1.4]">
-          {tip.steps.map((step, i) => (
-            <li key={step} className="flex items-baseline gap-4">
-              <span className="w-3 shrink-0 font-mono text-ink-dim">{i + 1}</span>
-              <span className="min-w-0 text-pretty wrap-anywhere">{marked(step)}</span>
-            </li>
-          ))}
-        </ol>
-        <details className="group mt-2 max-w-[68ch] text-[15px] leading-snug text-ink-soft">
-          <summary className="flex w-fit cursor-pointer list-none items-center gap-4 py-2.5 text-ink-dim transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
-            <span className="grid w-3 shrink-0 place-items-center">
-              <span className="scale-75 group-open:rotate-90">
-                <MoreIcon />
+        {/* A new key makes this a new element, so it fades in when the mix changes. */}
+        <div key={`${spot} ${tip.mix}`} className="animate-swap">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-[26px] leading-8 font-bold tracking-tight text-balance md:text-4xl md:leading-11">{tip.name}</h2>
+            <p className="font-mono text-[13px] text-ink-dim">
+              <span className="sr-only">Transition </span>
+              {place}
+            </p>
+          </div>
+          {/* The tip's one-line summary is left out, because it says the same thing as the steps. */}
+          <ol className={`mt-4 flex max-w-[68ch] flex-col gap-3 text-base leading-[1.4] text-ink-soft md:mt-5 ${tip.steps.length > 3 ? "md:gap-3.5 lg:text-[17px]" : "md:gap-5 md:text-xl"}`}>
+            {tip.steps.map((step, i) => (
+              <li key={step} className="flex items-baseline gap-4">
+                <span className="w-3 shrink-0 font-mono text-ink-dim">{i + 1}</span>
+                <span className="min-w-0 text-pretty wrap-anywhere">{marked(step)}</span>
+              </li>
+            ))}
+          </ol>
+          <details className="group mt-2 max-w-[68ch] text-[15px] leading-snug text-ink-soft">
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-4 py-2.5 text-ink-dim transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
+              <span className="grid w-3 shrink-0 place-items-center">
+                <span className="scale-75 transition-transform duration-150 group-open:rotate-90">
+                  <MoreIcon />
+                </span>
               </span>
-            </span>
-            Why this mix
-          </summary>
-          <p className="pb-3 pl-7 text-pretty">{tip.why}</p>
-        </details>
+              Why, and what the words mean
+            </summary>
+            <div className="flex flex-col gap-2 pb-3 pl-7">
+              <p className="text-pretty">{tip.why}</p>
+              <dl className="flex flex-col gap-1.5">
+                {wordsIn(tip.steps.join(" ")).map(({ word, meaning }) => (
+                  <div key={word}>
+                    <dt className="inline font-bold text-ink">{word}: </dt>
+                    <dd className="inline">{meaning}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </details>
+        </div>
       </div>
-      <div className="flex items-center justify-between pt-2">
+      {/* On phones these stay in view, just above the energy bar, until the guide ends. */}
+      <div className="flex items-center justify-between pt-2 max-md:sticky max-md:bottom-[calc(55px+0.75rem+max(0.75rem,env(safe-area-inset-bottom)))] max-md:z-10 max-md:-mx-4 max-md:bg-linear-to-t max-md:from-black max-md:from-80% max-md:px-4 max-md:pt-6 max-md:pb-1">
         <div className="flex gap-0.5">
           {(["clean", "rough"] as const).map((name) => (
             <button

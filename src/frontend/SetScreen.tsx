@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { otherGear } from "@/brain/gear";
 import { songNames, switchTip, type Tip } from "@/brain/tips";
 import type { Song } from "@/shared/song";
@@ -25,7 +25,8 @@ type Props = {
 };
 
 export function SetScreen({ name, songs, tips: firstTips }: Props) {
-  const [spot, setSpot] = useState(0);
+  /** The current transition, and the one shown before it, so records know which way to turn. */
+  const [{ spot, from }, setPlace] = useState({ spot: 0, from: 0 });
   const [tips, setTips] = useState(firstTips);
   const [shown, setShown] = useState(() => firstTips.map((tip) => tip.mix));
   const [ratings, setRatings] = useState<Partial<Record<number, Rating>>>({});
@@ -35,7 +36,15 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
   const tints = useTints(songs);
 
   const last = songs.length - 2;
-  const move = (step: number) => setSpot((now) => Math.min(last, Math.max(0, now + step)));
+  const goTo = useCallback(
+    (pick: (now: number) => number) =>
+      setPlace((place) => {
+        const to = Math.min(last, Math.max(0, pick(place.spot)));
+        return to === place.spot ? place : { spot: to, from: place.spot };
+      }),
+    [last],
+  );
+  const move = (step: number) => goTo((now) => now + step);
   const swipe = useSwipe(move);
 
   useEffect(() => {
@@ -44,11 +53,11 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
       if (!step || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       if (event.target instanceof Element && event.target.closest("input, select, textarea")) return;
       event.preventDefault();
-      setSpot((now) => Math.min(last, Math.max(0, now + step)));
+      goTo((now) => now + step);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [last]);
+  }, [goTo]);
 
   // On wide screens the list scrolls by itself, so keep the current songs in view.
   // The song before them stays visible too.
@@ -56,12 +65,13 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
     const box = list.current;
     const row = box?.querySelector<HTMLElement>(`[data-spot="${Math.max(0, spot - 1)}"]`);
     if (!box || !row || box.scrollHeight <= box.clientHeight) return;
-    box.scrollTo({ top: row.offsetTop - 30 });
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    box.scrollTo({ top: row.offsetTop - 30, behavior: calm ? "instant" : "smooth" });
   }, [spot]);
 
   /** Shows the mix into a song. The first song has none, so it shows the mix out of it. */
   const pick = (song: number) => {
-    setSpot(Math.max(0, song - 1));
+    goTo(() => song - 1);
     // On phones the guide is above the list, out of view.
     window.scrollTo({ top: 0 });
   };
@@ -90,6 +100,7 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
 
   const [now, next] = [songs[spot], songs[spot + 1]];
   const names = songNames(now, next);
+  const turn = Math.sign(spot - from);
   return (
     <div className="pb-24 md:flex md:h-dvh md:flex-col md:pb-0">
       <div
@@ -105,13 +116,14 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
 
       <main
         {...swipe}
-        className="grid touch-pan-y grid-cols-2 gap-x-6 px-4 pb-5 md:h-[31rem] md:grid-rows-[minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)_14rem] md:gap-x-9 md:px-6 min-[72rem]:grid-cols-[17rem_minmax(0,1fr)_17rem] min-[72rem]:gap-x-12 xl:grid-cols-[21rem_minmax(0,1fr)_21rem] xl:gap-x-16"
+        className="grid touch-pan-y grid-cols-2 gap-x-8 px-4 pb-5 md:h-[31rem] md:grid-rows-[minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)_14rem] md:gap-x-13 md:px-6 min-[72rem]:grid-cols-[17rem_minmax(0,1fr)_17rem] min-[72rem]:gap-x-14 xl:grid-cols-[21rem_minmax(0,1fr)_21rem] xl:gap-x-15"
       >
-        <Turntable song={now} tag="Now" tint={tints[spot]} />
-        <div className="col-span-2 row-start-2 flex max-md:pt-6 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1">
+        <Turntable song={now} tag="Now" tint={tints[spot]} turn={turn} />
+        <div className="col-span-2 row-start-2 flex max-md:pt-7 min-w-0 md:col-span-1 md:col-start-2 md:row-start-1">
           <Guide
             tip={tips[spot]}
-            place={`${spot + 1}/${last + 1}`}
+            spot={spot}
+            place={spot === last ? "Last mix" : `${spot + 1}/${last + 1}`}
             songs={[
               { name: names[0], tint: tints[spot] },
               { name: names[1], tint: tints[spot + 1] },
@@ -122,12 +134,12 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
             onUndo={replaced[spot]?.length ? undoSwitch : undefined}
           />
         </div>
-        <Turntable song={next} tag="Next" tint={tints[spot + 1]} />
+        <Turntable song={next} tag="Next" tint={tints[spot + 1]} turn={turn} />
       </main>
       </div>
 
       {/* On phones this stays at the bottom of the screen, within reach of a thumb. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 flex shrink-0 items-stretch gap-4 bg-black px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:gap-6 md:px-6 md:pt-0 md:pb-4">
+      <div className="fixed inset-x-0 bottom-0 z-20 flex shrink-0 items-stretch gap-4 bg-black px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static md:gap-6 md:px-6 md:pt-4 md:pb-4">
         <EnergyMeter songs={songs} spot={spot} tints={tints} />
         <div className="flex gap-1.5">
           <button
@@ -141,12 +153,12 @@ export function SetScreen({ name, songs, tips: firstTips }: Props) {
           </button>
           <button
             type="button"
-            disabled={spot === last}
-            onClick={() => move(1)}
-            className="w-22 cursor-pointer rounded bg-(--next) text-[17px] font-bold text-black transition-[background-color,filter] duration-150 hover:brightness-110 active:brightness-90 disabled:cursor-default disabled:bg-panel disabled:text-[#5c5c5c] disabled:brightness-100 md:w-32"
-            style={{ "--next": tints[spot + 1] } as React.CSSProperties}
+            // After the last mix there is nothing to load, so it goes back to the first.
+            onClick={() => (spot === last ? goTo(() => 0) : move(1))}
+            className="w-22 cursor-pointer rounded bg-(--next) text-[17px] font-bold text-black transition-[background-color,filter,scale] duration-150 hover:brightness-110 active:scale-97 active:brightness-90 md:w-32"
+            style={{ "--next": spot === last ? "#fff" : tints[spot + 1] } as React.CSSProperties}
           >
-            Load
+            {spot === last ? "Restart" : "Load"}
           </button>
         </div>
       </div>

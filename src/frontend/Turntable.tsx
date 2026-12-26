@@ -6,29 +6,44 @@ type Props = {
   /** Which side this is: the song playing now, or the one coming next. */
   tag: "Now" | "Next";
   tint: string;
+  /** Which way the record just turned: 1 forward, -1 back, 0 when nothing has moved yet. */
+  turn: number;
 };
 
-/** One deck: a record lying straight on the stage, with its details around it. */
-export function Turntable({ song, tag, tint }: Props) {
+/**
+ * One deck: a record lying straight on the stage, with its details around it.
+ *
+ * When the song changes, the record turns and settles. Only its marks move. The
+ * light on it stays where it is, as on a real record, and so does the cover,
+ * because Spotify's rules don't allow moving album covers.
+ */
+export function Turntable({ song, tag, tint, turn }: Props) {
   return (
     <section aria-label={`Playing ${tag.toLowerCase()}`} className="flex min-w-0 flex-col">
-      <div className="flex items-baseline justify-between gap-3">
+      <div key={song.id} className="animate-swap">
         <h2 className="truncate text-base leading-5 font-bold md:text-xl md:leading-7">{song.title}</h2>
-        <p className="text-[13px] text-white/70 max-md:hidden">{tag}</p>
+        <div className="flex items-baseline justify-between gap-3 text-[13px] leading-5 text-white/75">
+          <p className="truncate md:text-[15px]">{song.artists.join(", ")}</p>
+          <p>{tag}</p>
+        </div>
       </div>
-      <p className="truncate text-[13px] leading-5 text-white/70 md:text-[15px]">{song.artists.join(", ")}</p>
-      <div className="grid flex-1 place-items-center py-2">
+      <div className="grid flex-1 place-items-center py-1.5 md:py-2">
         {/* The picture has a soft shadow around the record, so it reaches a little past the text. */}
-        <div className="relative -mx-2 aspect-square w-[min(11rem,100%+1rem)] bg-[url(/record.webp)] bg-contain md:-mx-3 md:w-[calc(100%+1.5rem)]">
+        <div className="relative -mx-2 aspect-square w-[min(9rem,100%+1rem)] bg-[url(/record.webp)] bg-contain md:-mx-3 md:w-[calc(100%+1.5rem)]">
+          <div
+            key={song.id}
+            className={`absolute inset-0 bg-[url(/record-turn.webp)] bg-contain ${turn ? "animate-cue" : ""}`}
+            style={{ "--from": `${-110 * turn}deg` } as React.CSSProperties}
+          />
           <div className="absolute inset-[32%]">
             <Cover song={song} />
           </div>
         </div>
       </div>
-      <p className="flex items-baseline justify-between font-mono whitespace-nowrap">
+      <p key={`${song.id} numbers`} className="flex animate-swap items-baseline justify-between font-mono whitespace-nowrap">
         <span className="text-2xl leading-7 font-bold md:text-4xl md:leading-10">
           {song.bpm === null ? "?" : Math.round(song.bpm)}
-          <span className="ml-1.5 text-[11px] font-normal text-white/70 md:text-[13px]">BPM</span>
+          <span className="ml-1.5 text-[11px] font-normal text-white/75 md:text-[13px]">BPM</span>
         </span>
         <span className="text-[13px] md:text-lg" style={{ color: tint }}>
           {song.key ?? "No key"}
