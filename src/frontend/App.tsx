@@ -5,7 +5,7 @@ import { chosenGear } from "@/brain/gear";
 import { DEFAULT_MINUTES, suggestOrder } from "@/brain/order";
 import { suggestTips } from "@/brain/tips";
 import { rankEnergy } from "@/shared/energy";
-import type { Song } from "@/shared/song";
+import { needsInfo, type Song } from "@/shared/song";
 import { testPlaylist } from "@/shared/testPlaylist";
 import { LoadScreen } from "./LoadScreen";
 import type { Loaded } from "./songData";
@@ -120,8 +120,13 @@ function Screens() {
     for (let minutes = wishes.minutes * 2; songs.length < 2 && minutes <= 720; minutes *= 2) {
       songs = suggestOrder({ songs: playlist.songs, ...wishes, minutes }).songs;
     }
+    // Left to itself, the brain won't put two very different BPMs together. Here that's all there is.
     if (songs.length < 2) {
-      const notice = "Segwave needs two different songs with a BPM and key to make a set.";
+      const mustPlays = playlist.songs.filter((song) => !needsInfo(song)).slice(0, 2).map((song) => song.id);
+      songs = suggestOrder({ songs: playlist.songs, ...wishes, mustPlays }).songs;
+    }
+    if (songs.length < 2) {
+      const notice = "Segwave needs two songs with a BPM and key to make a set.";
       return change({ playlist: { ...playlist, notice } });
     }
     // Mixes from earlier sets come up again last.
@@ -168,6 +173,7 @@ function Screens() {
             shape={set.shape}
             start={start}
             onProgress={keep}
+            spares={playlist && playlist.address === set.address && playlist.name === set.name ? playlist.songs : []}
             gear={gear}
             onGear={(gear) => change({ gear })}
             onNewSet={() => change({ screen: "setup" })}

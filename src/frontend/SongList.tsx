@@ -12,12 +12,14 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useRef, useState } from "react";
+import { isTooFar } from "@/brain/match";
 import type { Song } from "@/shared/song";
 import { Cover } from "./Cover";
 import type { Rating } from "./Guide";
 import { DragIcon, EditIcon, LockIcon, ShuffleIcon, UndoIcon } from "./icons";
 import { songLength } from "./songLength";
 import { SongEditor, type SongDetails } from "./SongEditor";
+import { SwapSong } from "./SwapSong";
 
 type Props = {
   songs: Song[];
@@ -33,6 +35,9 @@ type Props = {
   locked: string[];
   onLock: (id: string) => void;
   onEdit: (id: string, details: SongDetails) => void;
+  /** The best songs to put in one place of the set instead, best first. */
+  swapOptions: (place: number) => Song[];
+  onSwap: (place: number, song: Song) => void;
   onReshuffle: () => void;
   /** Missing when the order hasn't changed. */
   onUndo: (() => void) | undefined;
@@ -64,16 +69,24 @@ type RowProps = {
   /** Opens or closes the details. */
   onOpen: (open: boolean) => void;
   onEdit: (details: SongDetails) => void;
+  /** Works out the best songs to put here instead. */
+  swapOptions: () => Song[];
+  onSwap: (song: Song) => void;
+  /** True when its BPM is too far from the song before it. */
+  bigJump: boolean;
 };
 
-function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, onLock, editing, onOpen, onEdit }: RowProps) {
+function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, onLock, editing, onOpen, onEdit, swapOptions, onSwap, bigJump }: RowProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: song.id,
     disabled: editing,
   });
   const pencil = useRef<HTMLButtonElement>(null);
+  /** The songs to swap in, once someone asks for them. */
+  const [swaps, setSwaps] = useState<Song[]>();
   const close = () => {
     onOpen(false);
+    setSwaps(undefined);
     pencil.current?.focus();
   };
   const tint = playing && ownTint;
@@ -110,7 +123,7 @@ function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, 
           <Cover song={song} />
         </span>
       </span>
-      <span className={`${cell} max-md:flex-col max-md:items-start max-md:justify-center`}>
+      <span className={`${cell} max-md:flex-col max-md:items-start max-md:justify-center md:gap-3`}>
         {/* The button's click area covers the whole row, except the handle. */}
         <button
           type="button"
@@ -121,7 +134,13 @@ function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, 
         >
           {song.title}
         </button>
+        {bigJump && (
+          <span title="The BPM is too far from the song before it. Swap one of them, or put a song in between." className="shrink-0 text-[13px] whitespace-nowrap text-ink max-md:hidden">
+            Big BPM jump
+          </span>
+        )}
         <span className="max-w-full truncate text-[13px] text-ink-dim md:hidden">
+          {bigJump && <span className="mr-1.5 text-ink">Big BPM jump</span>}
           {rating && <Mark rating={rating} />}
           {song.artists.join(", ")}
         </span>
@@ -155,19 +174,24 @@ function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, 
       <button
         ref={pencil}
         type="button"
-        onClick={() => onOpen(!editing)}
+        onClick={() => {
+          setSwaps(undefined);
+          onOpen(!editing);
+        }}
         aria-expanded={editing}
         aria-label={`Edit ${song.title}`}
-        title="Edit BPM, key, energy and parts"
+        title="Edit or swap this song"
         className={`relative z-10 grid cursor-pointer place-items-center transition-colors duration-150 hover:text-ink focus-visible:-outline-offset-2 ${editing ? "text-ink" : "text-[#767676]"}`}
       >
         <EditIcon />
       </button>
       </div>
-      {editing && (
+      {editing && swaps && <SwapSong options={swaps} onSwap={onSwap} onCancel={close} />}
+      {editing && !swaps && (
         <SongEditor
           song={song}
           onCancel={close}
+          onSwap={() => setSwaps(swapOptions())}
           onSave={(details) => {
             onEdit(details);
             close();
@@ -181,7 +205,7 @@ function SongRow({ song, place, playing, tint: ownTint, rating, locked, onPick, 
 /** Songs only move up and down. */
 const upAndDown: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 
-export function SongList({ songs, spot, tints, ratings, onPick, onMove, locked, onLock, onEdit, onReshuffle, onUndo }: Props) {
+export function SongList({ songs, spot, tints, ratings, onPick, onMove, locked, onLock, onEdit, swapOptions, onSwap, onReshuffle, onUndo }: Props) {
   /** The song whose details are open. */
   const [editing, setEditing] = useState<string>();
   const sensors = useSensors(
@@ -273,6 +297,14 @@ export function SongList({ songs, spot, tints, ratings, onPick, onMove, locked, 
                 editing={editing === song.id}
                 onOpen={(open) => setEditing(open ? song.id : undefined)}
                 onEdit={(details) => onEdit(song.id, details)}
+                swapOptions={() => swapOptions(i)}
+                onSwap={(other) => {
+                  setEditing(undefined);
+                  onSwap(i, other);
+                  // The row starts over with the new song, so put the focus back on its pencil.
+                  requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-spot="${i}"] [aria-expanded]`)?.focus());
+                }}
+                bigJump={i > 0 && isTooFar(songs[i - 1], song)}
               />
             ))}
           </ol>

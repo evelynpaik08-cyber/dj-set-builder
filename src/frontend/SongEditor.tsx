@@ -27,14 +27,19 @@ type Props = {
   song: Song;
   onSave: (details: SongDetails) => void;
   onCancel: () => void;
+  /** Shows songs that could go in this one's place. Missing where there is no set. */
+  onSwap?: () => void;
   /** Takes the song out of the list. Missing where songs can't be removed. */
   onRemove?: () => void;
 };
 
 const field = "h-11 rounded bg-black px-2.5 font-mono text-base text-ink md:h-9 md:text-sm";
 
+const link =
+  "cursor-pointer py-2 text-ink underline decoration-white/40 underline-offset-4 transition-colors duration-150 hover:decoration-ink";
+
 /** A song's details, opened under its row. Nothing changes until Save. */
-export function SongEditor({ song, onSave, onCancel, onRemove }: Props) {
+export function SongEditor({ song, onSave, onCancel, onSwap, onRemove }: Props) {
   const [bpm, setBpm] = useState(song.bpm === null ? "" : String(Math.round(song.bpm * 10) / 10));
   const [key, setKey] = useState<Key | "">(song.key ?? "");
   const [energy, setEnergy] = useState(Math.round(song.energy));
@@ -142,12 +147,13 @@ export function SongEditor({ song, onSave, onCancel, onRemove }: Props) {
             Listen on Spotify
           </SpotifyLink>
         )}
+        {onSwap && (
+          <button type="button" onClick={onSwap} className={link}>
+            Swap for another song
+          </button>
+        )}
         {onRemove && (
-          <button
-            type="button"
-            onClick={onRemove}
-            className="cursor-pointer py-2 text-ink underline decoration-white/40 underline-offset-4 transition-colors duration-150 hover:decoration-ink"
-          >
+          <button type="button" onClick={onRemove} className={link}>
             Remove from list
           </button>
         )}

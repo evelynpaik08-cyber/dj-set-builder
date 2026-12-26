@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { needsInfo, type Song } from "@/shared/song";
-import { Cover } from "./Cover";
+import type { Song } from "@/shared/song";
+import { SongChoices } from "./SongChoices";
 import { searchSongs, typedSong } from "./songData";
 import { SpotifyMark } from "./Spotify";
 
@@ -130,42 +130,14 @@ export function AddSong({ inList, onAdd, onUsePlaylist, onClose }: Props) {
             </p>
           )}
           {results && results.length > 0 && (
-            <ul aria-label="Search results" className="mt-2 md:max-w-3xl">
-              {results.map((song) => {
-                const added = inList.includes(song.id);
-                return (
-                  <li key={song.id} className="flex h-13 items-center gap-3 md:h-9">
-                    <span className="size-10 shrink-0 md:size-7">
-                      <Cover song={song} />
-                    </span>
-                    <span className="min-w-0 flex-1 md:flex md:gap-3">
-                      <span title={song.title} className="block truncate">{song.title}</span>
-                      <span className="block truncate text-ink-soft max-md:text-[13px]">{song.artists.join(", ")}</span>
-                    </span>
-                    <span className="shrink-0 text-right font-mono text-[13px] whitespace-nowrap max-md:leading-4.5">
-                      {needsInfo(song) ? (
-                        <span className="font-sans">Needs info</span>
-                      ) : (
-                        <>
-                          {Math.round(song.bpm!)}
-                          <span className="sr-only"> BPM</span>
-                          <span className="text-ink-soft max-md:block md:ml-4 md:inline-block md:w-18 md:text-left">{song.key}</span>
-                        </>
-                      )}
-                    </span>
-                    <button
-                      type="button"
-                      aria-disabled={added}
-                      aria-label={added ? `${song.title} is in your list` : `Add ${song.title}`}
-                      onClick={() => !added && onAdd(song)}
-                      className="h-10 w-17 shrink-0 cursor-pointer rounded bg-key-high text-ink transition-colors duration-150 hover:bg-[#444] aria-disabled:cursor-default aria-disabled:bg-transparent aria-disabled:text-ink-soft md:h-7.5"
-                    >
-                      {added ? "Added" : "Add"}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <SongChoices
+              label="Search results"
+              songs={results}
+              action="Add"
+              done="Added"
+              isDone={(song) => inList.includes(song.id)}
+              onChoose={onAdd}
+            />
           )}
           <p className="mt-0.5 flex flex-wrap items-center gap-x-4 text-ink-soft">
             {results && results.length > 0 && (

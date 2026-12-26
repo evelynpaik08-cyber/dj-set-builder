@@ -51,7 +51,7 @@ export type Progress = {
   /** The ids of songs that stay in their spots when the rest are reshuffled. */
   locked: string[];
   /** The orders before each change, newest last, so a change can be undone. */
-  earlier: { ids: string[]; byHand: boolean }[];
+  earlier: { ids: string[]; byHand: boolean; swappedOut?: Song }[];
   /** Every order that reshuffling started from or gave, so the next one is new. */
   seen: string[][];
 };

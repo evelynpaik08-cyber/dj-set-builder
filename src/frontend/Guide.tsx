@@ -9,6 +9,8 @@ export type Rating = "clean" | "rough";
 
 type Props = {
   tip: Tip;
+  /** True when the two BPMs are too far apart to mix normally. */
+  bigJump: boolean;
   /** Which transition this is, such as "6/13". */
   place: string;
   spot: number;
@@ -23,7 +25,7 @@ type Props = {
 
 const key = "key flex h-11 w-26 items-center justify-center gap-2 text-[15px] max-md:w-24 max-[22.5rem]:w-19 max-[22.5rem]:gap-1.5 md:h-9 md:text-sm";
 
-export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUndo }: Props) {
+export function Guide({ tip, bigJump, spot, place, songs, rating, onRate, onSwitch, onUndo }: Props) {
   const switchButton = useRef<HTMLButtonElement>(null);
 
   /** A step with song names in their colors, and what to touch or count in bold. */
@@ -59,7 +61,8 @@ export function Guide({ tip, spot, place, songs, rating, onRate, onSwitch, onUnd
         <div key={`${spot} ${tip.mix}`} className="animate-swap">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="text-[26px] leading-8 font-bold tracking-tight text-balance md:text-3xl md:leading-9">{tip.name}</h2>
-            <p className="font-mono text-[13px] text-ink-dim">
+            <p className="text-right font-mono text-[13px] text-ink-dim">
+              {bigJump && <span className="mr-3 font-sans whitespace-nowrap text-ink">Big BPM jump</span>}
               <span className="sr-only">Transition </span>
               {place}
             </p>
