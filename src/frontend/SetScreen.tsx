@@ -7,6 +7,7 @@ import type { Shape } from "@/brain/shapes";
 import { editTips, pairId, songNames, switchTip, updateTips } from "@/brain/tips";
 import type { Song } from "@/shared/song";
 import { BeatRows } from "./BeatRows";
+import { CopySet } from "./CopySet";
 import { EnergyMeter } from "./EnergyMeter";
 import { Guide, type Rating } from "./Guide";
 import { BackIcon } from "./icons";
@@ -196,6 +197,7 @@ export function SetScreen({ address, name, shape, start, onProgress, onNewSet, o
         header={
           <>
             {address ? <SpotifyLink href={address} short>Open Spotify</SpotifyLink> : <p className="truncate max-md:hidden">{name}</p>}
+            <CopySet songs={songs} tips={tips} />
             <HeaderButton onClick={onNewSet}>New set</HeaderButton>
           </>
         }
