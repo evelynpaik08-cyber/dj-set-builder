@@ -15,6 +15,12 @@ npm run dev
 
 Then open http://localhost:3000.
 
+## Run the automatic checks
+
+```bash
+npm test
+```
+
 ## Where things live
 
 | Folder | What it does |
@@ -23,3 +29,4 @@ Then open http://localhost:3000.
 | `src/frontend` | The pieces that make up the screens |
 | `src/backend` | Gets song data |
 | `src/brain` | Picks the order and the mixing tips |
+| `src/shared` | The song format all three parts use, and a made-up playlist to test with |
