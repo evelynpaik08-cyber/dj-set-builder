@@ -38,7 +38,7 @@ export function Stage({ header, now, next, children, compact = false, short = fa
 
       <main
         {...decks}
-        className={`grid touch-pan-y grid-cols-2 gap-x-6 px-4 max-[22.5rem]:gap-x-3 pb-4 md:mt-1 md:grid-cols-[var(--side)_minmax(0,1fr)_var(--side)] ${short ? "md:grid-rows-[var(--deck-height)]" : "md:grid-rows-[var(--deck-height)_var(--words)]"} md:gap-x-(--gutter) md:gap-y-3 md:px-6 md:pb-1`}
+        className={`grid touch-pan-y grid-cols-2 gap-x-6 px-4 max-[22.5rem]:gap-x-3 pb-4 md:mt-1 md:grid-cols-[var(--side)_minmax(0,1fr)_var(--side)] ${short ? "md:grid-rows-[var(--deck-height)]" : "md:grid-rows-[var(--deck-height)_minmax(var(--words),auto)]"} md:gap-x-(--gutter) md:gap-y-3 md:px-6 md:pb-1`}
       >
         <div className={`${deck} md:col-start-1`}>{now}</div>
         <div className={`${deck} md:col-start-3`}>{next}</div>
