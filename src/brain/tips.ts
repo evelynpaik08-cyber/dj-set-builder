@@ -3,6 +3,7 @@ import type { Gear } from "./gear";
 import { bpmGap, feltBpm, keyMove, shiftToFit, tempoMatch, type KeyMove, type TempoMatch } from "./match";
 import { mixShape, type MixShape } from "./mixShapes";
 import { MIX_IDS, MIX_TYPES, type Blanks, type EnergyMove, type MixId, type MixType } from "./mixTypes";
+import { CHECK_VOCALS, MEET_IN_THE_MIDDLE } from "./stepGroups";
 
 // Recommends how to mix each song into the next.
 //
@@ -331,11 +332,11 @@ function writeTip(id: MixId, pair: Pair, { gear, shown = [] }: TipOptions): Tip 
 
   if (type.needsSameTempo && a.bpm !== null && b.bpm !== null && bpmGap(a.bpm, b.bpm) > MEET_IN_THE_MIDDLE_GAP) {
     steps.push(
-      `Meet in the middle: move each song about halfway in tempo, then ease ${blanks.b} back to its own.`,
+      `${MEET_IN_THE_MIDDLE}move each song about halfway in tempo, then ease ${blanks.b} back to its own.`,
     );
   }
   if (type.vocalsMayOverlap) {
-    steps.push("Check that the vocals don't overlap. If they do, wait for a gap.");
+    steps.push(`${CHECK_VOCALS} don't overlap. If they do, wait for a gap.`);
   }
 
   const timesShown = shown.filter((mix) => mix === id).length;

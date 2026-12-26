@@ -45,7 +45,7 @@ test("marks are in order, and one is on the change", () => {
 });
 
 test("a mix that swaps the bass never plays both songs' bass at once", () => {
-  const swaps = all.filter(({ marks }) => marks.some((mark) => mark.label === "Swap bass"));
+  const swaps = all.filter(({ marks }) => marks.some((mark) => mark.label === "Swap the bass"));
   expect(swaps.length).toBeGreaterThan(10);
   for (const { mix, a, b, beats } of swaps) {
     for (let beat = 0; beat < beats; beat++) {

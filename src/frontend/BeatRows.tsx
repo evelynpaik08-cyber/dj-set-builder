@@ -1,20 +1,25 @@
-import { FIRST_PHRASE, PHRASE, type Mark, type MixShape, type Part } from "@/brain/mixShapes";
+import type { MixShape, Part } from "@/brain/mixShapes";
+import { laterMarks } from "@/brain/stepGroups";
 import { beatLines, ROW } from "./beatLines";
+import type { Place } from "./placeWords";
+
+/** A line down through the beats, and where the words that hang from it start. */
+export type Line = { at: number; place: Place; lit: boolean };
 
 type Props = {
   shape: MixShape;
   /** The ids of the current song and the next one. */
   songs: [string, string];
+  /** The lines differ, because phones show numbers under them instead of words. */
+  computer: Line[];
+  phone: Line[];
+  /** The part that belongs to the step someone is reading on a phone. The rest is darker. */
+  focus: { from: number; to: number };
 };
 
-/** The narrowest widths the phone and computer layouts have for the picture, in pixels. */
-const NARROW = { phone: 320, computer: 850 };
+const percent = (share: number) => `${share * 100}%`;
 
-/** Whether a mark's words fit before the next mark, at about 6.6 pixels a letter. */
-const fits = (mark: Mark, next: Mark | undefined, beats: number, width: number) =>
-  (((next?.beat ?? beats) - mark.beat) / beats) * width > mark.label.length * 6.6 + 22;
-
-const Lines = ({ parts, id, beats, perBeat, className }: { parts: Part[]; id: string; beats: number; perBeat: number; className: string }) => {
+const Waves = ({ parts, id, beats, perBeat, className }: { parts: Part[]; id: string; beats: number; perBeat: number; className: string }) => {
   const { bass, rest, thin } = beatLines(parts, id, perBeat);
   return (
     <svg viewBox={`0 0 ${beats} ${ROW}`} preserveAspectRatio="none" className={`absolute inset-0 size-full ${className}`}>
@@ -27,46 +32,62 @@ const Lines = ({ parts, id, beats, perBeat, className }: { parts: Part[]; id: st
   );
 };
 
-/**
- * The mix as two rows of beats, like the waveforms in DJ software: the current
- * song above the next one. Tall lines mean the bass is on. The numbers on top
- * are the guide's steps, so screen readers skip this and read those.
- */
-export function BeatRows({ shape: { beats, a, b, marks, change }, songs }: Props) {
-  const x = (beat: number) => `${(beat / beats) * 100}%`;
-  const bars = Array.from({ length: Math.floor(beats / 4) + 1 }, (_, bar) => bar * 4);
+/** The lines, down to the words. Where words had to move sideways, their line bends to reach them. */
+const Lines = ({ lines, className }: { lines: Line[]; className: string }) => {
+  const straight = ({ at, place }: Line) => Math.abs(place.edge - at) < 0.001;
+  const dim = ({ lit }: Line) => (lit ? "" : "max-md:opacity-40");
   return (
-    <div aria-hidden="true" className="relative pt-6 md:mx-6 md:pt-7.5">
-      {bars.map((beat) => (
+    <div className={className}>
+      {lines.map((line) => (
         <span
-          key={beat}
-          className={`absolute bottom-0 -ml-px w-px ${(beat - FIRST_PHRASE) % PHRASE === 0 ? "top-4.5 bg-[#7a7a7a] md:top-6" : "top-6 bg-[#2a2a2a] md:top-7.5"}`}
-          style={{ left: x(beat) }}
+          key={line.at}
+          className={`absolute top-0 -ml-px w-0.5 bg-ink ${straight(line) ? "-bottom-3" : "bottom-0"} ${dim(line)}`}
+          style={{ left: percent(line.at) }}
         />
       ))}
+      <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-x-0 top-full h-3 w-full overflow-visible stroke-ink" fill="none" strokeWidth="2">
+        {lines.filter((line) => !straight(line)).map((line) => (
+          <path key={line.at} d={`M${line.at} 0L${line.place.edge} 1`} vectorEffect="non-scaling-stroke" className={dim(line)} />
+        ))}
+      </svg>
+    </div>
+  );
+};
+
+/**
+ * The mix as two rows of beats, like the waveforms in DJ software: the current
+ * song above the next one. Tall lines mean the bass is on. The steps hang from the
+ * white lines, so screen readers skip this and read those.
+ */
+export function BeatRows({ shape: { beats, a, b, marks }, songs, computer, phone, focus }: Props) {
+  return (
+    <div aria-hidden="true" className="relative flex h-32 flex-col gap-1 max-md:-mx-4 md:h-auto md:min-h-0 md:flex-1">
       {[a, b].map((parts, i) => (
-        <div key={i} className={`relative h-(--row) ${i ? "mt-1 [--deck:var(--next)]" : "[--deck:var(--now)]"}`}>
-          <span className="absolute inset-x-0 top-1/2 h-px bg-[#333]" />
+        <div key={i} className={`relative flex-1 ${i ? "[--deck:var(--next)]" : "[--deck:var(--now)]"}`}>
           <div key={songs[i]} className="absolute inset-0 animate-swap">
-            <Lines parts={parts} id={songs[i]} beats={beats} perBeat={6} className="max-md:hidden" />
-            <Lines parts={parts} id={songs[i]} beats={beats} perBeat={3} className="md:hidden" />
+            <Waves parts={parts} id={songs[i]} beats={beats} perBeat={6} className="max-md:hidden" />
+            <Waves parts={parts} id={songs[i]} beats={beats} perBeat={3} className="md:hidden" />
           </div>
         </div>
       ))}
-      {marks.map((mark, i) => (
+      {[
+        { left: 0, right: percent(1 - focus.from) },
+        { left: percent(focus.to), right: 0 },
+      ].map((side, i) => (
+        <span key={i} className="absolute inset-y-0 bg-black/65 md:hidden" style={side} />
+      ))}
+      {/* A second moment inside a step, such as the end of a fade. */}
+      {laterMarks(marks).map(({ beat, label }) => (
         <p
-          key={mark.beat}
-          className={`absolute top-0 -ml-px flex gap-1.5 border-l-2 border-ink pl-1.5 text-xs leading-4 whitespace-nowrap text-ink-soft md:text-[13px] ${mark.beat === change ? "bottom-0" : "h-6 md:h-7.5"}`}
-          style={{ left: x(mark.beat) }}
+          key={beat}
+          className="absolute inset-y-0 -ml-px border-l border-white/60 text-[13px] leading-5 whitespace-nowrap text-ink-soft max-md:hidden"
+          style={{ left: percent(beat / beats) }}
         >
-          <b className="text-ink">{mark.step}</b>
-          <span
-            className={`${fits(mark, marks[i + 1], beats, NARROW.phone) ? "" : "max-md:hidden"} ${fits(mark, marks[i + 1], beats, NARROW.computer) ? "" : "md:hidden"}`}
-          >
-            {mark.label}
-          </span>
+          <span className="bg-black px-1.5">{label}</span>
         </p>
       ))}
+      <Lines lines={computer} className="max-md:hidden" />
+      <Lines lines={phone} className="md:hidden" />
     </div>
   );
 }

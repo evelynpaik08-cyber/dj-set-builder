@@ -64,16 +64,55 @@ body {
 
 /* The two current songs' colors, which blend into the next ones on Load. */
 .stage {
-  /* As in DJ software, the song list gets most of the screen. The decks and the beats
-     only grow on screens tall enough to show about 14 songs already. */
-  --deck-min: 17rem;
-  --deck-height: clamp(var(--deck-min), 100dvh - 46rem, 24rem);
-  /* One row of beats. */
-  --row: clamp(2.5rem, 100dvh - 62rem, 3.375rem);
+  /* As in DJ software, the song list keeps as much of the screen as it can. The decks
+     get smaller on short screens. */
+  --deck-height: clamp(13.5rem, 100dvh - 39rem, 22rem);
+  /* The row with the steps. It has room for five lines of text, or more where lines are short. */
+  --words: 9.75rem;
+  /* A deck's width, and the space beside it. */
+  --side: 15.5rem;
+  --gutter: 2.25rem;
+  --edge: calc(var(--side) + var(--gutter));
   overflow-x: clip;
   transition:
     --now 450ms var(--ease-settle),
     --next 450ms var(--ease-settle);
+}
+
+/* One deck. On computers its record is between the name and the numbers. On phones the
+   record is small, on the outside, so the two decks face each other. */
+.deck {
+  display: grid;
+  height: 100%;
+  min-width: 0;
+  grid-template: "name" auto "record" minmax(0, 1fr) "numbers" auto / minmax(0, 1fr);
+}
+
+.deck-name {
+  grid-area: name;
+  min-width: 0;
+}
+
+.deck-record {
+  grid-area: record;
+  position: relative;
+  align-self: end;
+  justify-self: center;
+  aspect-ratio: 1;
+  /* The picture has a soft shadow around the record, so it reaches a little past its place. */
+  width: min(100% + 1.25rem, var(--deck-height) - 4.5rem);
+  margin-block: -0.5rem;
+  background: url(/record.webp) center / contain;
+}
+
+.deck-numbers {
+  grid-area: numbers;
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  font-family: var(--font-mono);
+  white-space: nowrap;
 }
 
 /* In rows of beats, the bass has its song's color, with the rest paler in front of
@@ -88,12 +127,6 @@ body {
 
 .beat-thin {
   stroke: color-mix(in oklab, var(--deck) 68%, #000);
-}
-
-/* A guide too long for a short screen fades out at the bottom, to show there is more. */
-@utility fade-end {
-  padding-bottom: 1rem;
-  mask-image: linear-gradient(to top, transparent, #000 1.5rem);
 }
 
 @keyframes cue {
@@ -151,21 +184,65 @@ body {
   height: round(nearest, calc(var(--energy) * var(--bar)), var(--step));
 }
 
-/* Narrow windows leave the guide a slim column, so its steps take more lines. */
+/* Narrow windows give the beats and steps more of the width, and the steps more lines. */
+@media (72rem <= width < 86rem) {
+  .stage {
+    --side: 13rem;
+    --gutter: 1.75rem;
+    --words: 12rem;
+  }
+}
+
 @media (56rem <= width < 72rem) {
   .stage {
-    --deck-min: 21rem;
+    --side: 11rem;
+    --gutter: 1.5rem;
+    --words: 15rem;
   }
 }
 
 @media (width < 56rem) {
-  .stage {
-    --row: 2.375rem;
+  .deck {
+    --small-record: 3.5rem;
+    grid-template: "record name" 1fr "record numbers" 1fr / var(--small-record) minmax(0, 1fr);
+    column-gap: 0.625rem;
+    align-items: center;
+  }
+
+  .deck-name {
+    align-self: end;
+  }
+
+  .deck-record {
+    align-self: center;
+    width: calc(var(--small-record) + 0.5rem);
+    margin: -0.25rem;
+  }
+
+  .deck-numbers {
+    align-self: start;
+    justify-content: space-between;
+  }
+
+  .deck-next {
+    grid-template: "name record" 1fr "numbers record" 1fr / minmax(0, 1fr) var(--small-record);
+    text-align: right;
+  }
+
+  .deck-next .deck-numbers {
+    flex-direction: row-reverse;
   }
 
   .meter {
     --step: 5.5px;
     --bar: 55px;
+  }
+}
+
+@media (width <= 22.5rem) {
+  .deck {
+    --small-record: 2.5rem;
+    column-gap: 0.5rem;
   }
 }
 

@@ -1,15 +1,15 @@
 /** The rows of beats with nothing playing. */
 export const EmptyBeats = () => (
-  <div aria-hidden="true" className="relative pt-6 md:mx-6 md:pt-7.5">
+  <div aria-hidden="true" className="relative mt-3 flex h-24 flex-col gap-1 max-md:-mx-4 md:h-30">
     {Array.from({ length: 21 }, (_, bar) => (
       <span
         key={bar}
-        className={`absolute bottom-0 -ml-px w-px ${bar % 8 === 2 ? "top-4.5 bg-[#7a7a7a] md:top-6" : "top-6 bg-[#2a2a2a] md:top-7.5"}`}
+        className={`absolute inset-y-0 -ml-px w-px ${bar % 8 === 2 ? "bg-[#7a7a7a]" : "bg-[#2a2a2a]"}`}
         style={{ left: `${bar * 5}%` }}
       />
     ))}
     {[0, 1].map((row) => (
-      <div key={row} className={`relative h-(--row) ${row ? "mt-1" : ""}`}>
+      <div key={row} className="relative flex-1">
         <span className="absolute inset-x-0 top-1/2 h-px bg-[#444]" />
       </div>
     ))}
@@ -18,18 +18,17 @@ export const EmptyBeats = () => (
 
 /** A deck with no song on it. While songs load, its record spins. */
 export const EmptyDeck = ({ tag, spinning = false }: { tag: "Now" | "Next"; spinning?: boolean }) => (
-  <div aria-hidden="true" className="flex min-w-0 flex-col text-ink-dim">
-    <div className="flex justify-between text-[13px] leading-5 md:h-12">
-      <p className="md:text-[15px]">Empty</p>
-      <p>{tag}</p>
+  <div aria-hidden="true" className={`deck text-ink-dim ${tag === "Next" ? "deck-next" : ""}`}>
+    <div className="deck-name">
+      <p className="text-[15px] leading-5 md:text-xl md:leading-6.5">Empty</p>
+      <p className="text-[13px] leading-4.5 md:leading-5">{tag}</p>
     </div>
-    <div className="grid flex-1 place-items-center content-end py-1.5 md:py-0">
-      <div className="relative -mx-2 aspect-square w-[min(6rem,100%+1rem)] bg-[url(/record.webp)] bg-contain md:-mx-3 md:w-[min(100%+1.5rem,var(--deck-height)-6.25rem)]">
-        <div className={`absolute inset-0 bg-[url(/record-turn.webp)] bg-contain ${spinning ? "animate-play" : ""}`} />
-      </div>
+    <div className="deck-record">
+      <div className={`absolute inset-0 bg-[url(/record-turn.webp)] bg-contain ${spinning ? "animate-play" : ""}`} />
     </div>
-    <p className="font-mono text-2xl leading-7 font-bold md:text-4xl md:leading-10">
-      ---<span className="ml-1.5 text-[11px] font-normal md:text-[13px]">BPM</span>
+    <p className="deck-numbers">
+      <span className="text-lg leading-5 font-bold md:text-[2.125rem] md:leading-9.5">---</span>
+      <span className="text-[11px] max-md:hidden">BPM</span>
     </p>
   </div>
 );
