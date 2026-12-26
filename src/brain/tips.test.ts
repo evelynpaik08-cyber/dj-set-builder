@@ -113,7 +113,7 @@ describe("gear", () => {
   test("tips never name a control the board doesn't have", () => {
     const words: [Control, RegExp][] = [
       ["filter", /filter/i],
-      ["echo", /your echo|FX echo/i],
+      ["echo", /echo effect|to echo/i],
       ["reverb", /reverb/i],
       ["key-shift", /key shift/i],
       ["beat-jump", /beat jump/i],
@@ -130,6 +130,59 @@ describe("gear", () => {
       if (gear.software !== "rekordbox") expect(text).not.toMatch(/rekordbox/);
       if (!gear.beatFx) expect(text).not.toMatch(/Beat FX/);
     }
+  });
+});
+
+describe("control names", () => {
+  const stepsOn = (gear: Gear) =>
+    situations
+      .flatMap((s) => everyTip(song("a"), song("b", s), gear))
+      .flatMap((tip) => tip.steps)
+      .join("\n");
+
+  test("use the name printed on the board", () => {
+    expect(stepsOn(flx4)).toContain("CFX knob");
+    expect(stepsOn(flx4)).not.toMatch(/color knob|filter knob|FILTER knob/);
+    expect(stepsOn(gearFor("ddj-400"))).toContain("FILTER knob");
+    expect(stepsOn(otherGear(["filter"]))).toContain("filter knob");
+  });
+
+  test("say left, right or middle for knobs, never up or down", () => {
+    for (const gear of [flx4, gearFor("mixtrack-pro-fx"), basic]) {
+      const knobSteps = stepsOn(gear).split("\n").filter((step) => /knob/.test(step));
+      expect(knobSteps.length).toBeGreaterThan(0);
+      for (const step of knobSteps) expect(step).not.toMatch(/(knob|Filter\)) (up|down)|EQ (up|down)/);
+    }
+  });
+});
+
+// These come from comparing the tips with DJ guides and the DDJ-FLX4 manual.
+describe("steps people would get stuck on", () => {
+  const stepsFor = (gear: Gear) => {
+    const a = song("a", { parts: ALL_PARTS });
+    const tips = situations.flatMap((s) => everyTip(a, song("b", { ...s, parts: ALL_PARTS }), gear));
+    return new Map(tips.map((tip) => [tip.mix, tip.steps.join(" ")]));
+  };
+  const onFlx4 = stepsFor(flx4);
+
+  test("Beat FX steps say which channel, how strong, and when to turn it off", () => {
+    for (const id of ["echo-exit", "echo-fake-out", "beatless-reset", "reverb-wash", "diy-breakdown"] as const) {
+      expect(onFlx4.get(id)).toMatch(/Beat FX to .*Song a's channel.*LEVEL\/DEPTH.*off/);
+    }
+  });
+
+  test("a filter move ends with the knob back in the middle", () => {
+    for (const gear of [flx4, gearFor("mixtrack-pro-fx")]) {
+      for (const [id, steps] of gear === flx4 ? onFlx4 : stepsFor(gear)) {
+        if (/(CFX|filter) knob/.test(steps)) expect(`${id}: ${steps}`).toMatch(/middle/);
+      }
+    }
+  });
+
+  test("filter tips on the FLX4 say to turn SMART CFX off", () => {
+    expect(onFlx4.get("filter-riser")).toContain("SMART CFX off");
+    expect(onFlx4.get("noise-riser")).toContain("SMART CFX off");
+    expect(stepsFor(gearFor("ddj-400")).get("filter-riser")).not.toContain("SMART CFX");
   });
 });
 
