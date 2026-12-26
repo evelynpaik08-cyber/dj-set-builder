@@ -14,6 +14,8 @@ export type Hue = {
 const GROUPS = 24;
 /** Two neighbors closer than this look alike, so the second gets another color. */
 const TOO_CLOSE = 50;
+/** When a cover only has the color of the song before it, its color moves this far away. */
+const PUSHED_APART = 75;
 /** A cover's other colors only count if there is at least this much of them, next to its main one. */
 const ENOUGH = 0.25;
 
@@ -73,26 +75,30 @@ export function huesIn(pixels: ArrayLike<number>): Hue[] {
     .sort((x, y) => y.share - x.share);
 }
 
-/** A pale shade, for a cover that shares its color with the song before it. */
-const pale = (angle: number) => `oklch(0.88 0.055 ${angle.toFixed(1)})`;
-
 const css = ({ angle, strength }: Pick<Hue, "angle" | "strength">) =>
   `oklch(${LIGHTNESS} ${Math.min(STRONGEST, Math.max(WEAKEST, strength)).toFixed(3)} ${angle.toFixed(1)})`;
 
+/** The nearest color that nobody would mix up with the one before it. */
+function pushApart(hue: Hue, before: number): Pick<Hue, "angle" | "strength"> {
+  // Orange after red goes further toward yellow, not back past red.
+  const above = (hue.angle - before + 360) % 360 < 180;
+  return { angle: (before + (above ? PUSHED_APART : -PUSHED_APART) + 360) % 360, strength: hue.strength };
+}
+
 /**
- * One color for each song, in set order. Songs next to each other never look
- * alike, and a color always comes from the song's own cover if it has any.
+ * One color for each song, in set order. It comes from the song's own cover if it can,
+ * but songs next to each other never look alike.
  */
 export function tintsFor(covers: (Hue[] | undefined)[]): string[] {
-  /** The last song's color, unless that was a pale one, which looks unlike any other. */
+  /** The last song's color. */
   let before: number | null = null;
   const free = (hue: { angle: number }) => before === null || apart(hue.angle, before) > TOO_CLOSE;
 
   return covers.map((hues = [], i) => {
     if (hues.length) {
-      const own = hues.find((hue) => hue.share >= hues[0].share * ENOUGH && free(hue));
-      before = own ? own.angle : null;
-      return own ? css(own) : pale(hues[0].angle);
+      const own = hues.find((hue) => hue.share >= hues[0].share * ENOUGH && free(hue)) ?? pushApart(hues[0], before!);
+      before = own.angle;
+      return css(own);
     }
     // A song without a color leaves the next song's own color free for it.
     const next = covers[i + 1]?.[0];
