@@ -4,14 +4,7 @@ A web app for early DJs. It turns a playlist into a DJ set: which song goes next
 
 ![Segwave on a computer. Two records at the top show the song playing now and the one after it, with steps for mixing them between the records. The energy of the set and the song list are below.](docs/segwave.png)
 
-<details>
-<summary>See it on a phone</summary>
-
-<img src="docs/segwave-phone.png" width="300" alt="The same mix on a phone, showing one step at a time.">
-
-</details>
-
-The songs and covers in these pictures are made up. The live site is private, but you can run Segwave on your own computer with the steps below.
+The songs and covers in this picture are made up. The live site is private, but you can run Segwave on your own computer with the steps below.
 
 - Load a public Spotify playlist, or pick songs one by one. Segwave finds each song's BPM and key.
 - Pick your must-plays, a length and an energy shape. Segwave puts the set in order.
