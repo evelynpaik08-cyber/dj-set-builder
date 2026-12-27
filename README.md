@@ -1,68 +1,59 @@
 # Segwave
 
-A web app for early DJs. It turns a playlist into a DJ set: which song goes next, and how to mix into it.
+Segwave turns a playlist into a DJ set. It orders the songs by BPM, key and energy, then shows early DJs how to mix each one into the next.
 
 ![Segwave on a computer. Two records at the top show the song playing now and the one after it, with steps for mixing them between the records. The energy of the set and the song list are below.](docs/segwave.png)
 
-The songs and covers in this picture are made up. The live site is private, but you can run Segwave on your own computer with the steps below.
+The songs and covers in this picture are made up.
 
-- Load a public Spotify playlist, or pick songs one by one. Segwave finds each song's BPM and key.
-- Pick your must-plays, a length and an energy shape. Segwave puts the set in order.
-- See how to mix each song into the next, step by step, with the controls your board has.
-- Drag, lock, swap or reshuffle songs, and flag the mixes that need work, then practice only those.
-- Copy the set as text, or as links to paste into a Spotify playlist.
+## The problem
 
-Your set is saved in your browser, so there are no accounts. No AI writes the tips. They come from a built-in list of 45 mix types.
+Early DJs know the basics, but get stuck on two things: which song goes next, and how to get into it. Segwave answers both on one screen, so you leave with a set you can practice.
+
+## What it does
+
+- **Builds the set.** Load a playlist or pick songs one by one. Choose your must-plays, a length and an energy shape, and Segwave fills in the rest.
+- **Shows how to mix each pair.** The steps sit on a drawing of the two songs' beats, so you see when to do each move. Pick your DJ board from 14 common ones, and the steps name the controls it has.
+- **Lets you take over.** Drag, lock, swap or reshuffle songs, or switch to a different mix.
+- **Helps you practice.** Flag the mixes that need work, then practice only those.
+- **Copies out.** Copy the set as text, or as links to paste into a Spotify playlist.
+
+## How it picks the order
+
+The best next song isn't always the best choice for the whole set, because an easy pick now can leave a bad jump later. So Segwave scores complete sets instead of choosing one song at a time.
+
+Each set gets penalty points for problems, in this order of importance:
+
+1. **BPM:** songs more than 8% apart in speed are a last resort. Half and double time count as a match, so 75 and 150 BPM work together.
+2. **Energy:** the set should follow the chosen shape, without big jumps.
+3. **Key:** keys that clash cost points. Segwave compares them with the Camelot wheel, the key chart DJs use.
+4. **Sound and variety:** similar songs sit together, and the same artist doesn't play twice in a row if it can be avoided.
+
+There are too many possible sets to try them all, so it uses *simulated annealing*. It starts with a random set and makes small changes, accepting some worse ones early on so it doesn't get stuck. It tries up to 200,000 changes from five starting points and keeps the best set. The code is in [`order.ts`](src/brain/order.ts) and [`score.ts`](src/brain/score.ts).
+
+## Decisions behind it
+
+- **No AI in the app.** Mixing tips come from a built-in list of 45 mix types with rules for when each one fits. That costs nothing to run, and every tip can be checked.
+- **Key counts more than similar sound.** Long blends are easier for early DJs, and they sound best when the keys fit.
+- **Less to read.** Labels rating how well two songs fit were cut because they crowded the screen. Clean and Rough buttons became one "Needs work" flag.
+- **Steps on the beats.** The steps used to be a block of text in the middle of the screen. After comparing five mockups, they moved onto the beats, where they happen.
 
 ## How it's built
 
-Next.js, TypeScript and Tailwind, with dnd-kit for dragging songs and Vitest for automatic checks. It's hosted on Vercel.
-
-The code is split into three parts that share one song format:
-
-- The **backend** gets song data. It reads songs from Spotify and finds their BPM and key with ReccoBeats. Secret keys stay here and never reach the browser.
-- The **brain** picks the order and the mixing tips. It compares tempo, key and energy across the whole set, and it works without the internet, so it can be tested by itself.
-- The **frontend** draws the screens, on computers and phones.
-
-## Run it on your computer
-
-You need [Node.js](https://nodejs.org) 22 or newer.
-
-```bash
-npm install
-npm run dev
-```
-
-Then open http://localhost:3000.
-
-## Look up real songs
-
-Spotify needs two secret keys. Copy the Client ID and Client Secret from your app in the [Spotify dashboard](https://developer.spotify.com/dashboard) into a new file called `.env.local`. Git ignores that file, so the keys stay off GitHub.
-
-```
-SPOTIFY_CLIENT_ID=paste-it-here
-SPOTIFY_CLIENT_SECRET=paste-it-here
-```
-
-Restart `npm run dev`, then open these addresses. `view=text` shows a plain list to read. Without it, you get the data the screens use.
-
-- A public playlist: `http://localhost:3000/api/playlist?view=text&link=PASTE_A_PLAYLIST_LINK`
-- One song: `http://localhost:3000/api/search?view=text&q=losing it fisher`
-
-To switch playlist links off, set `PLAYLIST_LINKS=off`.
-
-## Run the automatic checks
-
-```bash
-npm test
-```
-
-## Where things live
+Next.js, TypeScript, Tailwind and dnd-kit, with more than 140 automatic checks in Vitest. The code has three parts that share one song format:
 
 | Folder | What it does |
 | --- | --- |
-| `src/app` | The pages. Next.js turns this folder into web addresses. |
-| `src/frontend` | The pieces that make up the screens |
-| `src/backend` | Gets song data |
-| `src/brain` | Picks the order and the mixing tips |
-| `src/shared` | The song format all three parts use, and a made-up playlist to test with |
+| [`src/backend`](src/backend) | Gets songs from Spotify, and their BPM and key from ReccoBeats. Secret keys never reach the browser. |
+| [`src/brain`](src/brain) | Picks the order and the mixing tips. It works without the internet, so it can be tested by itself. |
+| [`src/frontend`](src/frontend) | Draws the screens for computers and phones, and saves the set in the browser. |
+
+I directed the product and design: who it's for, what it does, how it looks and what got cut. The code was written with Claude Code, an AI coding tool.
+
+## What's next
+
+The scoring numbers are a starting point. The next step is to plan a real set with Segwave and adjust them by ear.
+
+## Try it
+
+The live site is private, but you can [run it on your computer](docs/setup.md). It comes with a made-up sample playlist, so you don't need any keys.
